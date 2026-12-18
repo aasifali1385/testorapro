@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "357918439041",
+    "project_id": "testorapro",
+    "storage_bucket": "testorapro.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:357918439041:android:d149cb7559ca23908a7f80",
+        "android_client_info": {
+          "package_name": "com.testorapro.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDdLjThYUlYqr6N_R1UG3x8PBMsFidfMAo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
