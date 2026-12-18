@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/logo_mark.dart';
 import '../controllers/splash_controller.dart';
 
 class SplashView extends GetView<SplashController> {
@@ -24,11 +25,8 @@ class SplashView extends GetView<SplashController> {
                     color: Colors.white.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.sports_esports_rounded,
-                    size: 64,
-                    color: Colors.white,
-                  ),
+                  alignment: Alignment.center,
+                  child: const LogoMark(size: 84),
                 )
                 .animate()
                 .scale(

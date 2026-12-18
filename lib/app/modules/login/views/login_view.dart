@@ -6,6 +6,7 @@ import '../../../config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/invite_code_field.dart';
+import '../../../core/widgets/logo_mark.dart';
 import '../../../data/models/referral.dart';
 import '../controllers/login_controller.dart';
 
@@ -357,11 +358,8 @@ class _FloatingIcons extends StatelessWidget {
               gradient: AppColors.primaryGradient,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.sports_esports_rounded,
-              size: 58,
-              color: Colors.white,
-            ),
+            alignment: Alignment.center,
+            child: const LogoMark(size: 78),
           ).animate().scale(
             begin: const Offset(0.5, 0.5),
             duration: 700.ms,
