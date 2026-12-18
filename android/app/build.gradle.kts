@@ -37,6 +37,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The website's host, for invite links that open the app.
+        manifestPlaceholders["webHost"] =
+            (project.findProperty("testoraWebHost") as String?) ?: "testorapro.web.app"
     }
 
     signingConfigs {
