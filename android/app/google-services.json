@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "357918439041-msiuuhu45878pv6g702k39lngik2ej4a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.testorapro.app",
+            "certificate_hash": "70fc84719e303f59c71cfd61744ccd0e4bf8226c"
+          }
+        },
+        {
           "client_id": "357918439041-u42pv9s7sdr4rds85nidia8tnolc3tla.apps.googleusercontent.com",
           "client_type": 3
         }
