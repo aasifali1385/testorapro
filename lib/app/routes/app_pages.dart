@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../middlewares/auth_middleware.dart';
@@ -9,6 +10,8 @@ import '../modules/login/bindings/login_binding.dart';
 import '../modules/login/views/login_view.dart';
 import '../modules/onboarding/bindings/onboarding_binding.dart';
 import '../modules/onboarding/views/onboarding_view.dart';
+import '../modules/payment/bindings/payment_binding.dart';
+import '../modules/payment/views/payment_view.dart';
 import '../modules/plans/bindings/plans_binding.dart';
 import '../modules/plans/views/plans_view.dart';
 import '../modules/refer/bindings/refer_binding.dart';
@@ -26,11 +29,7 @@ abstract final class AppPages {
   static const initial = Routes.splash;
 
   static final routes = <GetPage<dynamic>>[
-    GetPage(
-      name: Routes.splash,
-      page: () => const SplashView(),
-      binding: SplashBinding(),
-    ),
+    GetPage(name: Routes.splash, page: () => const SplashView(), binding: SplashBinding()),
     GetPage(
       name: Routes.onboarding,
       page: () => const OnboardingView(),
@@ -83,6 +82,13 @@ abstract final class AppPages {
       page: () => const SplashView(),
       binding: SplashBinding(),
       middlewares: [InviteLinkMiddleware()],
+    ),
+    GetPage(
+      name: Routes.payment,
+      page: () => const PaymentView(),
+      binding: PaymentBinding(),
+      middlewares: [AuthMiddleware(), PlanCanBeBoughtMiddleware()],
+      transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.plans,

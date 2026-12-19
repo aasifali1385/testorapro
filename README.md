@@ -30,7 +30,7 @@ saved on the device, so the whole flow can be tried without a server.
   | Plan     | Price                                  | Task rewards | Earn up to |
   | -------- | -------------------------------------- | ------------ | ---------- |
   | No plan  | –                                      | 1x           | ₹50        |
-  | Starter  | Free until 31 Dec 2026, then ₹49/month | 1.5x         | ₹98        |
+  | Starter  | ₹24.50 until 31 Dec 2026 (50% off ₹49) | 1.5x         | ₹98        |
   | Silver   | ₹99/month                              | 2x           | ₹198       |
   | Gold     | ₹199/month                             | 4x           | ₹398       |
   | Platinum | ₹499/month                             | 8x           | ₹998       |
@@ -51,7 +51,13 @@ saved on the device, so the whole flow can be tried without a server.
 
 ### Before charging for plans
 
-The demo takes no payment. Before a real launch:
+Buying a plan opens a payment page: a UPI QR code with the amount filled in,
+an "open UPI app" button, the UPI ID, name and note to pay by hand, and a box
+for the 12-digit UPI transaction ID (UTR). Set where the money goes with
+`--dart-define=UPI_ID=you@bank --dart-define=UPI_NAME="Your Name"`; the default
+ID is a placeholder.
+
+The demo does not check the payment. Before a real launch:
 
 - Get legal advice. Paying to join and earning up to 2x back can be treated as
   a money circulation or deposit scheme in India. Payouts should be funded by

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testora/app/core/utils/money.dart';
+import 'package:testora/app/core/utils/upi.dart';
 import 'package:testora/app/data/demo/demo_games.dart';
 import 'package:testora/app/data/demo/demo_plans.dart';
 import 'package:testora/app/data/models/game_offer.dart';
@@ -235,12 +236,13 @@ void main() {
       }
     });
 
-    test('Starter is free through 31 December, then ₹49', () {
+    test('Starter is half price through 31 December, then ₹49', () {
       final lastMinute = DateTime(2026, 12, 31, 23, 59);
-      expect(starter.priceOn(lastMinute), 0);
-      expect(starter.endFor(lastMinute), DateTime(2027));
+      expect(starter.priceOn(lastMinute), 2450);
       expect(starter.priceOn(DateTime(2027)), 4900);
-      expect(starter.endFor(DateTime(2027)), DateTime(2027, 2));
+      // The offer changes the price only: a full month, the full 2x limit.
+      expect(starter.endFor(lastMinute), DateTime(2027, 1, 31, 23, 59));
+      expect(starter.earnLimitPaise, 9800);
       expect(silver.priceOn(lastMinute), 9900);
     });
 
@@ -251,12 +253,15 @@ void main() {
 
     test('raises task rewards until it runs out, without renewing', () async {
       expect(p().rewardFor(levels, now), 300);
-      await repo.joinPlan(starter);
-      expect(p().activePlan(now)!.paidPaise, 0);
+      await repo.joinPlan(starter, paymentRef: '123456789012');
+      expect(p().activePlan(now)!.paidPaise, 2450);
+      expect(p().activePlan(now)!.paymentRef, '123456789012');
       expect(p().rewardFor(levels, now), 450);
       expect(p().limitFor(now), 9800);
 
-      now = DateTime(2027);
+      now = DateTime(2027, 1, 11, 23);
+      expect(p().activePlan(now), isNotNull, reason: 'a full month');
+      now = DateTime(2027, 1, 12, 10);
       expect(p().activePlan(now), isNull);
       expect(p().rewardFor(levels, now), 300);
       expect(p().limitFor(now), PlayerProgress.noPlanLimitPaise);
@@ -372,6 +377,23 @@ void main() {
     expect(p.doneToday(game, now), isFalse);
     final current = p.currentGoal(game)!;
     expect(p.statusOf(game, current, now), GoalStatus.inProgress);
+  });
+
+  test('UPI links and transaction IDs', () {
+    expect(
+      upiPayLink(
+        upiId: 'shop@okbank',
+        payeeName: 'Testora Pro',
+        amountPaise: 2450,
+        note: 'Testora Starter ABC234',
+      ),
+      'upi://pay?pa=shop%40okbank&pn=Testora%20Pro&am=24.50&cu=INR'
+      '&tn=Testora%20Starter%20ABC234',
+    );
+    expect(parseUtr(' 1234 5678 9012 '), '123456789012');
+    expect(parseUtr('12345678901'), isNull);
+    expect(parseUtr('12345678901a'), isNull);
+    expect(parseUtr(null), isNull);
   });
 
   test('formatRupees uses Indian digit grouping', () {

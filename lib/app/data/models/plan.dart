@@ -12,7 +12,8 @@ class Plan {
     required this.pricePaise,
     required this.rewardPercent,
     required this.color,
-    this.freeUntil,
+    this.offerPercent = 0,
+    this.offerUntil,
   });
 
   final String id;
@@ -29,23 +30,27 @@ class Plan {
   /// ARGB color for the plan's icon and border.
   final int color;
 
-  /// Launch offer: joining costs nothing before this moment.
-  final DateTime? freeUntil;
+  /// Launch offer: this much off the price (50 = half price) for anyone
+  /// joining before [offerUntil].
+  final int offerPercent;
+  final DateTime? offerUntil;
 
+  /// Always 2x the full price, with or without an offer.
   int get earnLimitPaise => pricePaise * 2;
 
   /// The last day of the launch offer, for display.
-  DateTime? get lastFreeDay =>
-      freeUntil?.subtract(const Duration(microseconds: 1));
+  DateTime? get lastOfferDay =>
+      offerUntil?.subtract(const Duration(microseconds: 1));
 
-  bool isFreeOn(DateTime now) => freeUntil != null && now.isBefore(freeUntil!);
+  bool hasOfferOn(DateTime now) =>
+      offerPercent > 0 && offerUntil != null && now.isBefore(offerUntil!);
 
-  int priceOn(DateTime now) => isFreeOn(now) ? 0 : pricePaise;
+  /// What joining costs at [now].
+  int priceOn(DateTime now) =>
+      hasOfferOn(now) ? pricePaise * (100 - offerPercent) ~/ 100 : pricePaise;
 
-  /// When a plan joined at [start] runs out. The launch offer ends on its
-  /// own date; a paid plan lasts one month.
-  DateTime endFor(DateTime start) =>
-      isFreeOn(start) ? freeUntil! : addMonth(start);
+  /// A plan joined at [start] lasts one month.
+  DateTime endFor(DateTime start) => addMonth(start);
 
   /// "1.5x", "2x".
   String get multiplier => rewardPercent % 100 == 0
@@ -78,22 +83,28 @@ class Membership {
     required this.paidPaise,
     required this.startedAt,
     required this.endsAt,
+    this.paymentRef,
   });
 
-  factory Membership.join(Plan plan, DateTime now) => Membership(
-    planId: plan.id,
-    rewardPercent: plan.rewardPercent,
-    earnLimitPaise: plan.earnLimitPaise,
-    paidPaise: plan.priceOn(now),
-    startedAt: now,
-    endsAt: plan.endFor(now),
-  );
+  factory Membership.join(Plan plan, DateTime now, {String? paymentRef}) =>
+      Membership(
+        planId: plan.id,
+        rewardPercent: plan.rewardPercent,
+        earnLimitPaise: plan.earnLimitPaise,
+        paidPaise: plan.priceOn(now),
+        startedAt: now,
+        endsAt: plan.endFor(now),
+        paymentRef: paymentRef,
+      );
 
   final String planId;
   final int rewardPercent;
   final int earnLimitPaise;
   final int paidPaise;
   final DateTime startedAt;
+
+  /// The UPI transaction ID (UTR) the player gave for the payment.
+  final String? paymentRef;
 
   /// First moment the plan no longer applies. Plans never renew by themselves.
   final DateTime endsAt;
@@ -110,6 +121,7 @@ class Membership {
     'earnLimitPaise': earnLimitPaise,
     'paidPaise': paidPaise,
     'startedAt': startedAt.toIso8601String(),
+    'paymentRef': paymentRef,
     'endsAt': endsAt.toIso8601String(),
   };
 
@@ -120,5 +132,6 @@ class Membership {
     paidPaise: json['paidPaise'] as int,
     startedAt: DateTime.parse(json['startedAt'] as String),
     endsAt: DateTime.parse(json['endsAt'] as String),
+    paymentRef: json['paymentRef'] as String?,
   );
 }

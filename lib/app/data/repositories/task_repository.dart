@@ -50,7 +50,7 @@ abstract class TaskRepository {
   /// Joins [plan] for a month (or until its free offer ends). Throws
   /// [StateError] if the player can't move to it (see
   /// [PlayerProgress.canJoin]).
-  Future<void> joinPlan(Plan plan);
+  Future<void> joinPlan(Plan plan, {String? paymentRef});
 
   /// Signs the player up with a friend's invite code. Their welcome bonus is
   /// paid with the next goal they claim. Throws [ReferralException] if the
@@ -307,15 +307,20 @@ class DemoTaskRepository implements TaskRepository {
     return reward > 0 ? next.transactions.first : null;
   }
 
-  /// DEMO: no payment is taken. A real build would collect it by UPI through a
-  /// payment gateway, and start the plan once the server has confirmed it.
+  /// DEMO: the payment isn't checked; [paymentRef] (the UPI transaction ID)
+  /// is only stored. A real server must confirm the money arrived, and that
+  /// the ID hasn't been used before, and only then start the plan.
   @override
-  Future<void> joinPlan(Plan plan) async {
+  Future<void> joinPlan(Plan plan, {String? paymentRef}) async {
     if (!_progress.canJoin(plan, _clock())) {
       throw StateError('Cannot move to ${plan.id} from the current plan.');
     }
     await _wait();
-    _emit(_progress.withMembership(Membership.join(plan, _clock())));
+    _emit(
+      _progress.withMembership(
+        Membership.join(plan, _clock(), paymentRef: paymentRef),
+      ),
+    );
   }
 
   @override

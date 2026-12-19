@@ -66,7 +66,7 @@ class ProfileView extends GetView<ProfileController> {
               membership: controller.membership,
               earnedPaise: controller.periodEarnedPaise,
               limitPaise: controller.periodLimitPaise,
-              freeOffer: controller.freeOffer,
+              offer: controller.offerPlan,
               onTap: controller.openPlans,
             ),
           ),

@@ -61,19 +61,18 @@ class TestoraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 9 / 16,
-      child: GetMaterialApp(
-        title: 'Testora Pro',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        translations: AppTranslations(),
-        locale: Get.find<SettingsService>().locale,
-        fallbackLocale: SettingsService.supportedLocales.first,
-        initialRoute: AppPages.initial,
-        getPages: AppPages.routes,
-        defaultTransition: Transition.fadeIn,
-      ),
+
+
+    return GetMaterialApp(
+      title: 'Testora Pro',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      translations: AppTranslations(),
+      locale: Get.find<SettingsService>().locale,
+      fallbackLocale: SettingsService.supportedLocales.first,
+      initialRoute: AppPages.initial,
+      getPages: AppPages.routes,
+      defaultTransition: Transition.fadeIn,
     );
   }
 }

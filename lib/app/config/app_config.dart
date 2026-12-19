@@ -19,6 +19,19 @@ abstract final class AppConfig {
     return 'https://testorapro.web.app';
   }
 
+  /// The UPI ID that plan payments go to, and the name shown for it. Set
+  /// them for a real build with `--dart-define=UPI_ID=...` and
+  /// `--dart-define=UPI_NAME=...`. The default is a placeholder that can't
+  /// receive money.
+  static const String upiId = String.fromEnvironment(
+    'UPI_ID',
+    defaultValue: 'testorapro@upi',
+  );
+  static const String upiPayeeName = String.fromEnvironment(
+    'UPI_NAME',
+    defaultValue: 'Testora Pro',
+  );
+
   /// Where the website offers the Android app.
   static String get apkUrl =>
       _apkUrl.isNotEmpty ? _apkUrl : '$webUrl/testorapro.apk';

@@ -27,6 +27,20 @@ class GuestMiddleware extends GetMiddleware {
   }
 }
 
+/// Sends links to plans that don't exist, or that the player can't move to,
+/// back to the plans page, so the payment page always has a plan to sell.
+class PlanCanBeBoughtMiddleware extends GetMiddleware {
+  @override
+  RouteSettings? redirect(String? route) {
+    final segments = Uri.parse(route ?? '').pathSegments;
+    final repository = Get.find<TaskRepository>();
+    final plan = repository.planById(segments.isEmpty ? '' : segments.last);
+    final ok =
+        plan != null && repository.progress.canJoin(plan, repository.now());
+    return ok ? null : const RouteSettings(name: Routes.plans);
+  }
+}
+
 /// `/invite?ref=CODE`: an invite link opened while the app runs (or a deep
 /// link into the Android app). Keeps the code and starts the normal flow.
 class InviteLinkMiddleware extends GetMiddleware {

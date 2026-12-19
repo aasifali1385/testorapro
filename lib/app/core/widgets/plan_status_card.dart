@@ -18,7 +18,7 @@ class PlanStatusCard extends StatelessWidget {
     required this.membership,
     required this.earnedPaise,
     required this.limitPaise,
-    this.freeOffer,
+    this.offer,
     this.onTap,
   });
 
@@ -30,14 +30,14 @@ class PlanStatusCard extends StatelessWidget {
   final int limitPaise;
 
   /// Plan that can be joined for free right now.
-  final Plan? freeOffer;
+  final Plan? offer;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final plan = this.plan;
     final membership = this.membership;
-    final offer = freeOffer;
+    final offer = this.offer;
     final full = earnedPaise >= limitPaise;
     final color = plan == null ? AppColors.accentDark : Color(plan.color);
 
@@ -47,9 +47,10 @@ class PlanStatusCard extends StatelessWidget {
         'date': formatDate(membership.lastDay),
       });
     } else if (offer != null) {
-      subtitle = 'plan.free_until'.trParams({
+      subtitle = 'plan.offer_until'.trParams({
+        'percent': '${offer.offerPercent}',
         'name': offer.name,
-        'date': formatDate(offer.lastFreeDay!),
+        'date': formatDate(offer.lastOfferDay!),
       });
     } else {
       subtitle = 'plan.pitch'.tr;

@@ -25,8 +25,8 @@ mixin WatchesProgress on GetxController {
   int get periodLimitPaise => progress.value.limitFor(now);
 
   /// The plan whose launch offer is running, if any.
-  Plan? get freeOffer =>
-      repository.plans.firstWhereOrNull((p) => p.isFreeOn(now));
+  Plan? get offerPlan =>
+      repository.plans.firstWhereOrNull((p) => p.hasOfferOn(now));
 
   StreamSubscription<PlayerProgress>? _progressSub;
 

@@ -34,7 +34,7 @@ class PlansView extends GetView<PlansController> {
               membership: controller.membership,
               earnedPaise: controller.periodEarnedPaise,
               limitPaise: controller.periodLimitPaise,
-              freeOffer: controller.freeOffer,
+              offer: controller.offerPlan,
             ),
             const SizedBox(height: 20),
             for (var i = 0; i < plans.length; i++)
@@ -70,8 +70,14 @@ class PlansView extends GetView<PlansController> {
     );
   }
 
-  void _openSheet(Plan plan) =>
-      Get.bottomSheet<void>(_JoinSheet(plan: plan), isScrollControlled: true);
+  /// Plan details first; "Continue" then opens the payment page.
+  Future<void> _openSheet(Plan plan) async {
+    final go = await Get.bottomSheet<bool>(
+      _JoinSheet(plan: plan),
+      isScrollControlled: true,
+    );
+    if (go == true) controller.openPayment(plan);
+  }
 }
 
 class _PlanCard extends StatelessWidget {
@@ -92,7 +98,7 @@ class _PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Color(plan.color);
-    final free = plan.isFreeOn(now);
+    final offer = plan.hasOfferOn(now);
     const exampleReward = 500;
 
     return AnimatedContainer(
@@ -122,7 +128,7 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ),
               ),
-              _Price(plan: plan, free: free),
+              _Price(plan: plan, now: now),
             ],
           ),
           const SizedBox(height: 14),
@@ -145,11 +151,12 @@ class _PlanCard extends StatelessWidget {
             }),
             style: const TextStyle(color: AppColors.textSecondary),
           ),
-          if (free) ...[
+          if (offer) ...[
             const SizedBox(height: 4),
             Text(
-              'plan.then_price'.trParams({
-                'date': formatDate(plan.lastFreeDay!),
+              'plan.offer_line'.trParams({
+                'percent': '${plan.offerPercent}',
+                'date': formatDate(plan.lastOfferDay!),
                 'price': formatRupees(plan.pricePaise),
               }),
               style: const TextStyle(color: AppColors.textSecondary),
@@ -169,11 +176,7 @@ class _PlanCard extends StatelessWidget {
                 backgroundColor: color,
                 minimumSize: const Size.fromHeight(46),
               ),
-              child: Text(
-                free
-                    ? 'plan.start_free'.tr
-                    : 'plan.choose'.trParams({'name': plan.name}),
-              ),
+              child: Text('plan.choose'.trParams({'name': plan.name})),
             )
           else
             _Note(
@@ -188,27 +191,45 @@ class _PlanCard extends StatelessWidget {
 }
 
 class _Price extends StatelessWidget {
-  const _Price({required this.plan, required this.free});
+  const _Price({required this.plan, required this.now});
 
   final Plan plan;
-  final bool free;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     const big = TextStyle(fontSize: 22, fontWeight: FontWeight.w900);
     const small = TextStyle(color: AppColors.textSecondary, fontSize: 12);
-    final price = formatRupees(plan.pricePaise);
+    final offer = plan.hasOfferOn(now);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
-      children: free
-          ? [
-              Text('plan.free'.tr, style: big),
-              Text(
-                price,
-                style: small.copyWith(decoration: TextDecoration.lineThrough),
+      children: [
+        if (offer)
+          Container(
+            margin: const EdgeInsets.only(bottom: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.streak,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'plan.off_badge'.trParams({'percent': '${plan.offerPercent}'}),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
               ),
-            ]
-          : [Text(price, style: big), Text('plan.per_month'.tr, style: small)],
+            ),
+          ),
+        Text(formatRupees(plan.priceOn(now)), style: big),
+        if (offer)
+          Text(
+            formatRupees(plan.pricePaise),
+            style: small.copyWith(decoration: TextDecoration.lineThrough),
+          )
+        else
+          Text('plan.per_month'.tr, style: small),
+      ],
     );
   }
 }
@@ -237,7 +258,7 @@ class _Note extends StatelessWidget {
   }
 }
 
-/// Everything the player agrees to, before they join.
+/// Everything the player agrees to, before they go on to pay.
 class _JoinSheet extends StatelessWidget {
   const _JoinSheet({required this.plan});
 
@@ -247,14 +268,10 @@ class _JoinSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<PlansController>();
     final now = controller.now;
-    final free = plan.isFreeOn(now);
+    final offer = plan.hasOfferOn(now);
     final current = controller.activePlan;
+    final price = formatRupees(plan.priceOn(now));
     final ends = Membership.join(plan, now).lastDay;
-
-    Future<void> confirm() async {
-      final joined = await controller.join(plan);
-      if (joined && context.mounted) Navigator.of(context).pop();
-    }
 
     return Container(
       decoration: const BoxDecoration(
@@ -285,36 +302,69 @@ class _JoinSheet extends StatelessWidget {
                   PlanBadge(plan: plan),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      'plan.join_title'.trParams({'name': plan.name}),
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'plan.tester'.trParams({'name': plan.name}),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'pay.amount'.tr,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        price,
+                        style: TextStyle(
+                          color: Color(plan.color),
+                          fontSize: 26,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if (offer)
+                        Text(
+                          'pay.offer'.trParams({
+                            'percent': '${plan.offerPercent}',
+                            'price': formatRupees(plan.pricePaise),
+                          }),
+                          style: const TextStyle(
+                            color: AppColors.streak,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              _Line(
-                'plan.line_today'.tr,
-                free ? 'plan.free'.tr : formatRupees(plan.pricePaise),
-              ),
+              const Divider(height: 28),
               _Line('plan.line_until'.tr, formatDate(ends)),
               _Line('plan.line_rate'.tr, plan.multiplier),
               _Line('plan.line_limit'.tr, formatRupees(plan.earnLimitPaise)),
               const SizedBox(height: 12),
               Text(
                 [
-                  if (free)
-                    'plan.then_price'.trParams({
-                      'date': formatDate(plan.lastFreeDay!),
+                  if (offer)
+                    'plan.offer_line'.trParams({
+                      'percent': '${plan.offerPercent}',
+                      'date': formatDate(plan.lastOfferDay!),
                       'price': formatRupees(plan.pricePaise),
                     }),
                   if (current != null)
                     'plan.replaces'.trParams({'name': current.name}),
                   'plan.terms'.tr,
-                  if (AppConfig.isDemo) 'plan.demo_note'.tr,
                 ].join('\n'),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
@@ -323,30 +373,13 @@ class _JoinSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Obx(
-                () => ElevatedButton(
-                  onPressed: controller.joining.value ? null : confirm,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(plan.color),
-                    foregroundColor: Colors.white,
-                  ),
-                  child: controller.joining.value
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          free
-                              ? 'plan.start_free'.tr
-                              : 'plan.pay'.trParams({
-                                  'price': formatRupees(plan.pricePaise),
-                                }),
-                        ),
+              ElevatedButton(
+                onPressed: () => Get.back<bool>(result: true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Color(plan.color),
+                  foregroundColor: Colors.white,
                 ),
+                child: Text('plan.continue'.trParams({'price': price})),
               ),
             ],
           ),

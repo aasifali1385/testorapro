@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_wordmark.dart';
 import '../../../core/widgets/logo_mark.dart';
 import '../controllers/splash_controller.dart';
 
@@ -38,15 +39,7 @@ class SplashView extends GetView<SplashController> {
                 .then()
                 .shake(hz: 3, rotation: 0.05, duration: 500.ms),
             const SizedBox(height: 20),
-            const Text(
-                  'Testora Pro',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                  ),
-                )
+            const AppWordmark(fontSize: 34, showMark: false, onDark: true)
                 .animate(delay: 300.ms)
                 .fadeIn(duration: 400.ms)
                 .slideY(begin: 0.4, curve: Curves.easeOutCubic),

@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/animated_bar.dart';
 import '../../../core/widgets/animated_money.dart';
+import '../../../core/widgets/app_wordmark.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/game_icon.dart';
 import '../../../core/widgets/plan_status_card.dart';
@@ -23,10 +24,7 @@ class HomeView extends GetView<HomeController> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Testora Pro',
-          style: TextStyle(fontWeight: FontWeight.w900),
-        ),
+        title: const AppWordmark(),
         actions: [
           Obx(() => _StreakChip(days: controller.streak)),
           const SizedBox(width: 8),
@@ -79,7 +77,7 @@ class HomeView extends GetView<HomeController> {
                     membership: controller.membership,
                     earnedPaise: controller.periodEarnedPaise,
                     limitPaise: controller.periodLimitPaise,
-                    freeOffer: controller.freeOffer,
+                    offer: controller.offerPlan,
                     onTap: controller.openPlans,
                   ),
                 ),

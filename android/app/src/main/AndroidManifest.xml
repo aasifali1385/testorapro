@@ -62,6 +62,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- "Open UPI app" on the payment page. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="upi"/>
+        </intent>
         <!-- WhatsApp share and download links open in another app (url_launcher). -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

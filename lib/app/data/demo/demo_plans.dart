@@ -9,8 +9,9 @@ final List<Plan> demoPlans = [
     pricePaise: 4900,
     rewardPercent: 150,
     color: 0xFF1B8A5A,
-    // Free through 31 December 2026.
-    freeUntil: DateTime(2027),
+    // Half price through 31 December 2026.
+    offerPercent: 50,
+    offerUntil: DateTime(2027),
   ),
   const Plan(
     id: 'silver',
