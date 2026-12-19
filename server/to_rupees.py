@@ -15,9 +15,12 @@ the payment server that is live now keeps working until you redeploy mojpay.py:
 Run it again any time; entries already changed are left alone.
 """
 
+import os
 import sys
 
-import mojpay
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "api"))
+
+import mojpay  # noqa: E402
 
 CHANGES = {
     mojpay.PLANS: {"pricePaise": "price"},

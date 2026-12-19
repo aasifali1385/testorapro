@@ -1,11 +1,20 @@
 # Testora Pro
 
-A **demo** Flutter app where players earn small rewards by reaching goals in
-games: play for 5 minutes, clear levels, collect in-game currency, keep a
-daily streak and so on.
+A Flutter app where players earn small rewards by reaching goals in games:
+play for 5 minutes, clear levels, collect in-game currency, keep a daily
+streak and so on.
 
-The demo has no backend. Games, progress and the wallet are simulated and
-saved on the device, so the whole flow can be tried without a server.
+There are two builds:
+
+- **The real app** (the default). Games, plans, progress and the wallet are in
+  Firebase (project `testorapro`), and everything that moves money is done by
+  the server in `server/`, which runs on Vercel. See [Going live](#going-live).
+- **The demo** (`--dart-define=DEMO=true`). Games, progress and the wallet are
+  simulated and saved on the device. It writes nothing to the database.
+
+Goal progress is not tracked yet: in the real app a goal can be started but
+not completed, so no reward can be claimed until tracking is added (or you set
+a player's progress yourself with `python server/admin.py progress ...`).
 
 ## Features
 
@@ -52,9 +61,9 @@ saved on the device, so the whole flow can be tried without a server.
 ### Before charging for plans
 
 Buying a plan opens a payment page that shows only a QR code. The server is
-`server/mojpay.py` (default address
-`https://bnx-trading-py.vercel.app/api/mojpay`, change it with
-`--dart-define=PAYMENT_API=...`):
+`server/api/mojpay.py` (default address
+`https://testorapro.vercel.app/api/mojpay`, change it with
+`--dart-define=API_URL=https://.../api`):
 
 - The app POSTs `{"amount": 25, "productId": "starter"}` with the
   player's Firebase ID token and draws the `upi` link from the reply as a QR
@@ -73,8 +82,10 @@ Buying a plan opens a payment page that shows only a QR code. The server is
   A percentage that lands on half a rupee goes up (50% of ₹49 is ₹25).
 - When a plan's order is paid, the server saves `memberships/{userId}` and the
   app takes the plan from there, so it survives a reinstall.
-- Firestore rules: anyone may read `plans`; a signed-in user may read their
-  own `orders` and `memberships/{their ID}`; nobody may write.
+- Firestore rules (`firestore.rules`): anyone may read `plans` and `games`; a
+  signed-in user may read their own `orders`, `memberships/{their ID}` and
+  `users/{their ID}`; the only thing the app may write is "I started this
+  goal".
 - The server must use a service account of the same Firebase project as the
   app (`testorapro`), or it refuses every sign-in with 401.
 - Guests have no Firebase sign-in, so they must sign in with Google to pay.
@@ -100,15 +111,87 @@ installs, ratings or reviews can get a publisher's game filtered or removed.
 
 ```sh
 flutter pub get
-flutter run                 # demo build (the default)
+flutter run                              # the real app
+flutter run --dart-define=DEMO=true      # the demo
 flutter test
 flutter analyze
 ```
 
 `AppConfig.isDemo` (in `lib/app/config/app_config.dart`) is read from the
-`DEMO` build flag and is `true` by default. A production build should pass
-`--dart-define=DEMO=false`. Until a server repository exists, `main.dart`
-throws `UnimplementedError` for that case.
+`DEMO` build flag and is `false` by default.
+
+## Going live
+
+**What is where**
+
+| Firestore                          | Written by                    | Holds                                              |
+| ---------------------------------- | ----------------------------- | -------------------------------------------------- |
+| `plans/{id}`, `games/{id}`         | you (console, `admin.py seed`) | what is on sale and on offer                       |
+| `orders`, `payments`, `memberships` | `api/mojpay.py`               | plan payments and the plan each user bought        |
+| `users/{id}`                       | `api/wallet.py`               | balance, invite code, check-in streak              |
+| `users/{id}/transactions`          | `api/wallet.py`               | wallet history                                     |
+| `users/{id}/goals`                 | the app (`started`), the server (the rest) | progress in each goal                 |
+| `users/{id}/friends`, `referralCodes` | `api/wallet.py`            | invites                                            |
+| `withdrawals/{id}`                 | `api/wallet.py`, `admin.py`   | payout requests: `pending`, `paid` or `rejected`   |
+
+The app calls `POST /api/wallet` for check-in, claiming a goal, using an
+invite code and asking for a withdrawal. The server checks every rule again
+(goal order, one goal a day, the plan's rate and earning limit, the invite
+window and monthly cap) and is the only one that changes a balance.
+
+**1. Firebase** (once)
+
+```sh
+firebase deploy --only firestore:rules
+python server/admin.py seed        # the 4 plans and the sample games
+```
+
+In the Firebase console, turn on Google sign-in and add the Vercel and web
+addresses to the authorized domains. Edit games in `games/{id}`: `name`,
+`publisher`, `genre`, `storeRating`, `sizeMb`, `color`, `featured`, `tag`
+(`hot`, `newGame`, `highReward`), `storeUrl` (the Play Store page that
+"Install" opens), `active`, `order`, and `goals` (a list; the first is the
+`install` goal; each has `id`, `kind`, `title`, `description`, `reward`,
+`target`, `unit`).
+
+**2. Vercel** (a new project whose root directory is `server`)
+
+```sh
+cd server
+vercel            # first time: makes the project
+vercel --prod
+```
+
+Environment variables (Project Settings → Environment Variables):
+
+| Name                       | Value                                                     |
+| -------------------------- | --------------------------------------------------------- |
+| `FIREBASE_SERVICE_ACCOUNT` | the whole content of the `*firebase-adminsdk*.json` file  |
+| `GMAIL_ADDRESS`            | the mailbox that gets Paytm's payment mails               |
+| `GMAIL_APP_PASSWORD`       | an app password for that mailbox                          |
+| `SWEEP_KEY`                | any long random text, for `GET /api/mojpay?sweep=1`       |
+
+Then build the app with the address Vercel gave the project, if it is not
+`https://testorapro.vercel.app`:
+
+```sh
+flutter build apk --release --dart-define=API_URL=https://<project>.vercel.app/api
+```
+
+**3. Paying withdrawals**
+
+```sh
+python server/admin.py withdrawals        # who is waiting, and how much
+python server/admin.py paid <id>          # after you sent the money by UPI
+python server/admin.py reject <id> why    # puts the money back in the wallet
+```
+
+**Tests for the server** run against the Firestore emulator, never the real
+database:
+
+```sh
+firebase emulators:exec --only firestore --project demo-testora "python server/test_wallet.py"
+```
 
 ## Distribution
 
@@ -163,10 +246,10 @@ installed APK, so copy and paste is the fallback.
     }
   }]
   ```
-- Move the rules to the server: unique codes, one code per account, no
-  self-referral, the 7-day window and the monthly cap. Pay rewards from the
-  server only after the friend's goal is verified, and hold them before they
-  can be withdrawn. Check for duplicate accounts (same device or UPI ID).
+- The server enforces unique codes, one code per account, no self-referral,
+  the 7-day window and the monthly cap, and pays both bonuses when the friend
+  claims their first goal. Still to do: hold rewards for a while before they
+  can be withdrawn, and check for duplicate accounts (same device or UPI ID).
 
 ## Architecture
 
@@ -179,8 +262,10 @@ lib/app/
   data/
     models/       GameOffer, Plan, Referrals, PlayerProgress, WalletTransaction
     demo/         sample game catalogue and plans
-    repositories/ TaskRepository interface + DemoTaskRepository
-    services/     AuthService, SettingsService (get_storage)
+    repositories/ TaskRepository interface, ServerTaskRepository (the real
+                  app) and DemoTaskRepository
+    services/     AuthService, SettingsService (get_storage), FirestoreData,
+                  WalletApi and PaymentApi (the server), PlanSync
   middlewares/    auth, guest and "game exists" route guards
   modules/<feature>/{bindings,controllers,views}
   routes/         named routes and pages
@@ -191,9 +276,9 @@ lib/app/
 - **Controllers** hold screen state. Screens that show progress mix in
   `WatchesProgress`, which mirrors `TaskRepository.changes` into an
   `Rx<PlayerProgress>`.
-- **`TaskRepository`** is plain Dart with no GetX types. To go live, add a
-  server-backed implementation and register it in `main.dart` instead of the
-  demo one. Controllers and views stay the same.
+- **`TaskRepository`** is plain Dart with no GetX types. `main.dart` registers
+  `ServerTaskRepository` (Firestore and the wallet server) or, in the demo,
+  `DemoTaskRepository`. Controllers and views are the same for both.
 - **`PlayerProgress`** is immutable and holds the rules: goal status, plan
   rates and limits, wallet balance and the check-in streak. It is covered by unit tests in
   `test/demo_test.dart`.

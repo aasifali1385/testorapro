@@ -43,6 +43,31 @@ class GameGoal {
     this.unit = '',
   });
 
+  /// Reads a goal as the server's database stores it (inside `games/{id}`).
+  /// Null when a needed value is missing or wrong.
+  static GameGoal? fromServer(Object? data) {
+    if (data is! Map) return null;
+    final id = data['id'];
+    final title = data['title'];
+    final kind = GoalKind.values.asNameMap()[data['kind']];
+    if (id is! String || id.isEmpty || title is! String || kind == null) {
+      return null;
+    }
+    final reward = _whole(data['reward']) ?? 0;
+    final target = _whole(data['target']) ?? 1;
+    final description = data['description'];
+    final unit = data['unit'];
+    return GameGoal(
+      id: id,
+      kind: kind,
+      title: title,
+      description: description is String ? description : '',
+      reward: reward < 0 ? 0 : reward,
+      target: target < 1 ? 1 : target,
+      unit: unit is String ? unit : '',
+    );
+  }
+
   final String id;
   final GoalKind kind;
   final String title;
@@ -74,7 +99,43 @@ class GameOffer {
     required this.goals,
     this.featured = false,
     this.tag,
+    this.storeUrl,
   });
+
+  /// Reads a game as the server's database stores it (`games/{id}`). Null
+  /// when it is switched off, has no name or has no install goal, so a bad
+  /// entry is left out.
+  static GameOffer? fromServer(String id, Map<String, dynamic> data) {
+    final name = data['name'];
+    if (data['active'] == false || name is! String || name.isEmpty) {
+      return null;
+    }
+    final goals = [
+      for (final goal in data['goals'] is List ? data['goals'] as List : [])
+        ?GameGoal.fromServer(goal),
+    ];
+    if (goals.where((g) => g.kind == GoalKind.install).length != 1) {
+      return null;
+    }
+    final publisher = data['publisher'];
+    final genre = data['genre'];
+    final rating = data['storeRating'];
+    final color = data['color'];
+    final storeUrl = data['storeUrl'];
+    return GameOffer(
+      id: id,
+      name: name,
+      publisher: publisher is String ? publisher : '',
+      genre: genre is String ? genre : '',
+      storeRating: rating is num ? rating.toDouble() : 0,
+      sizeMb: _whole(data['sizeMb']) ?? 0,
+      color: color is num ? color.toInt() : 0xFF1B8A5A,
+      goals: goals,
+      featured: data['featured'] == true,
+      tag: GameTag.values.asNameMap()[data['tag']],
+      storeUrl: storeUrl is String && storeUrl.isNotEmpty ? storeUrl : null,
+    );
+  }
 
   final String id;
   final String name;
@@ -95,6 +156,9 @@ class GameOffer {
   /// Optional badge, e.g. [GameTag.hot].
   final GameTag? tag;
 
+  /// The game's Play Store page, opened by "Install". Null in the demo.
+  final String? storeUrl;
+
   /// Goals that pay a reward (everything except installing).
   Iterable<GameGoal> get rewardGoals =>
       goals.where((g) => g.kind != GoalKind.install);
@@ -112,3 +176,6 @@ class GameOffer {
   GameGoal get installGoal =>
       goals.firstWhere((g) => g.kind == GoalKind.install);
 }
+
+int? _whole(Object? value) =>
+    value is num && value == value.roundToDouble() ? value.toInt() : null;

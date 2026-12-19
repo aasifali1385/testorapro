@@ -127,7 +127,8 @@ class GameView extends GetView<GameController> {
                       Text(
                         AppConfig.isDemo
                             ? '${'game.fair_play'.tr}\n${'game.demo_note'.tr}'
-                            : 'game.fair_play'.tr,
+                            : '${'game.fair_play'.tr}\n'
+                                  '${'game.tracking_soon'.tr}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.textSecondary,

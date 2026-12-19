@@ -115,6 +115,8 @@ class AppTranslations extends Translations {
         'Progress is confirmed with the game publisher. Rewards are for '
         'playing only, never for installs, ratings or reviews.',
     'game.demo_note': 'Demo: installs and progress are simulated.',
+    'game.tracking_soon':
+        'Progress tracking is being set up. Rewards open when it is ready.',
 
     // Wallet
     'wallet.title': 'Wallet',
@@ -133,12 +135,15 @@ class AppTranslations extends Translations {
     'withdraw.upi_required': 'Enter your UPI ID.',
     'withdraw.upi_invalid': 'That doesn\'t look like a UPI ID (name@bank).',
     'withdraw.demo_note': 'Demo: no money is sent.',
+    'withdraw.manual_note':
+        'Our team checks every request and pays it by UPI. It is not instant.',
     'withdraw.confirm': 'Withdraw',
     'withdraw.success_title': 'Withdrawal requested',
     'withdraw.success_body': '@amount is on its way to @upi.',
     'tx.daily_bonus': 'Daily check-in',
     'tx.day': 'Day @day',
     'tx.withdrawal': 'Withdrawal',
+    'tx.refund': 'Withdrawal returned',
     'tx.balance': 'Bal @amount',
 
     // Plans
@@ -427,6 +432,8 @@ class AppTranslations extends Translations {
         'प्रगति की पुष्टि गेम पब्लिशर से होती है। इनाम सिर्फ खेलने के लिए '
         'है, इंस्टॉल, रेटिंग या रिव्यू के लिए कभी नहीं।',
     'game.demo_note': 'डेमो: इंस्टॉल और प्रगति नकली हैं।',
+    'game.tracking_soon':
+        'प्रगति ट्रैकिंग तैयार की जा रही है। तैयार होते ही इनाम खुल जाएँगे।',
 
     // Wallet
     'wallet.title': 'वॉलेट',
@@ -446,12 +453,15 @@ class AppTranslations extends Translations {
     'withdraw.upi_required': 'अपनी UPI ID डालें।',
     'withdraw.upi_invalid': 'यह UPI ID नहीं लगती (name@bank)।',
     'withdraw.demo_note': 'डेमो: कोई पैसा नहीं भेजा जाता।',
+    'withdraw.manual_note':
+        'हमारी टीम हर अनुरोध जाँचकर UPI से भुगतान करती है। यह तुरंत नहीं होता।',
     'withdraw.confirm': 'निकालें',
     'withdraw.success_title': 'निकासी का अनुरोध भेजा गया',
     'withdraw.success_body': '@amount, @upi पर भेजा जा रहा है।',
     'tx.daily_bonus': 'रोज़ाना चेक-इन',
     'tx.day': 'दिन @day',
     'tx.withdrawal': 'निकासी',
+    'tx.refund': 'निकासी वापस',
     'tx.balance': 'बैलेंस @amount',
 
     // Plans

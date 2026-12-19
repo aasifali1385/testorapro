@@ -25,8 +25,9 @@ class AuthService extends GetxService {
   /// The signed-in Firebase user, or null when signed out.
   final Rxn<User> firebaseUser = Rxn<User>();
 
-  /// DEMO: lets people try the app without a Google account.
-  late final RxBool isGuest = _settings.isGuest.obs;
+  /// DEMO: lets people try the app without a Google account. The real app
+  /// has no guests, even on a device that was one in the demo.
+  late final RxBool isGuest = (AppConfig.isDemo && _settings.isGuest).obs;
 
   User? get currentUser => firebaseUser.value;
   bool get isLoggedIn => firebaseUser.value != null || isGuest.value;

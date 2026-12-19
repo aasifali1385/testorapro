@@ -1,13 +1,17 @@
 rules_version = '2';
 
-// The app only reads, except for its own wallet history. Orders, payments
-// and memberships are written by the payment server (server/mojpay.py), which
-// uses the Admin SDK and is not bound by these rules.
+// The app reads its own data and writes one thing: "I started this goal".
+// Everything about money is written by the server (server/api), which uses
+// the Admin SDK and is not bound by these rules.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // The plans on sale: anyone may see them, signed in or not.
+    // The plans on sale and the games: anyone may see them, signed in or not.
     match /plans/{planId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /games/{gameId} {
       allow read: if true;
       allow write: if false;
     }
@@ -25,25 +29,42 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // A user's wallet history, written by the app as things happen. Entries
-    // can be added but never changed or removed.
-    match /users/{userId}/transactions/{transactionId} {
+    // A user's profile, wallet history and invited friends: read only.
+    match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId
-                    && request.resource.data.keys().hasOnly(
-                         ['kind', 'title', 'subtitle', 'amount',
-                          'balanceAfter', 'createdAt'])
-                    && request.resource.data.kind in
-                         ['goalReward', 'dailyBonus', 'referralBonus', 'withdrawal']
-                    && request.resource.data.amount is int
-                    && request.resource.data.createdAt is timestamp;
-      // Saving the same entry twice is harmless; anything else is refused.
-      allow update: if request.auth != null && request.auth.uid == userId
-                    && request.resource.data == resource.data;
-      allow delete: if false;
+      allow write: if false;
+
+      match /transactions/{transactionId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+      match /friends/{friendId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+
+      // Progress in one goal. The app may only say that the goal was started.
+      // How far the player is ("value") and the claim are the server's.
+      match /goals/{goalKey} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow create: if request.auth != null && request.auth.uid == userId
+                      && request.resource.data.keys().hasOnly(
+                           ['gameId', 'goalId', 'started', 'startedAt'])
+                      && request.resource.data.gameId is string
+                      && request.resource.data.goalId is string
+                      && goalKey == request.resource.data.gameId + '__'
+                                    + request.resource.data.goalId
+                      && request.resource.data.started == true;
+        allow update: if request.auth != null && request.auth.uid == userId
+                      && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['started', 'startedAt'])
+                      && request.resource.data.started == true;
+        allow delete: if false;
+      }
     }
 
-    // Payment mails and the server's own state: server only.
+    // Invite codes, withdrawal requests, payment mails and the server's own
+    // state: server only.
     match /{document=**} {
       allow read, write: if false;
     }

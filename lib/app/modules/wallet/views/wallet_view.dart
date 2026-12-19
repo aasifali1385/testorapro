@@ -273,16 +273,16 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
               ),
               onFieldSubmitted: (_) => _submit(),
             ),
-            if (AppConfig.isDemo) ...[
-              const SizedBox(height: 10),
-              Text(
-                'withdraw.demo_note'.tr,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
+            const SizedBox(height: 10),
+            Text(
+              AppConfig.isDemo
+                  ? 'withdraw.demo_note'.tr
+                  : 'withdraw.manual_note'.tr,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
               ),
-            ],
+            ),
             const SizedBox(height: 18),
             Obx(
               () => ElevatedButton(
@@ -400,7 +400,8 @@ class _TransactionTile extends StatelessWidget {
     TransactionKind.withdrawal => (
       Icons.account_balance_rounded,
       AppColors.error,
-      'tx.withdrawal'.tr,
+      // A request that was refused comes back as a credit.
+      item.isCredit ? 'tx.refund'.tr : 'tx.withdrawal'.tr,
       'UPI · ${item.title}',
     ),
   };

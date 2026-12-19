@@ -1,10 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../models/wallet_transaction.dart';
-
 /// Everything the app reads from and writes to Firestore. Nothing here runs
-/// until it is called. Orders, plans and memberships are only read (the
-/// payment server writes them); the wallet history is written by the app.
+/// until it is called. The app only reads, except for "I started this goal":
+/// orders, plans, memberships and the wallet are written by the server.
 abstract final class FirestoreData {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
 
@@ -30,30 +28,56 @@ abstract final class FirestoreData {
       .snapshots()
       .map((snapshot) => _plain(snapshot.data()));
 
-  /// Adds [entries] to a user's wallet history
-  /// (`users/{userId}/transactions/{id}`), all of them or none. Saving the
-  /// same entry again changes nothing.
-  static Future<void> saveTransactions(
-    String userId,
-    List<WalletTransaction> entries,
-  ) {
-    final wallet = _db
-        .collection('users')
-        .doc(userId)
-        .collection('transactions');
-    final batch = _db.batch();
-    for (final t in entries) {
-      batch.set(wallet.doc(t.id), {
-        'kind': t.kind.name,
-        'title': t.title,
-        'subtitle': t.subtitle,
-        'amount': t.amount,
-        'balanceAfter': t.balanceAfter,
-        'createdAt': Timestamp.fromDate(t.createdAt),
+  /// The games on offer (`games`), by ID, in the order to show them.
+  static Future<Map<String, Map<String, dynamic>>> games() async {
+    final snapshot = await _db.collection('games').get();
+    final docs = [...snapshot.docs]
+      ..sort((a, b) {
+        final x = a.data()['order'], y = b.data()['order'];
+        return (x is num ? x : 1 << 30).compareTo(y is num ? y : 1 << 30);
       });
-    }
-    return batch.commit();
+    return {for (final doc in docs) doc.id: _plain(doc.data())!};
   }
+
+  static DocumentReference<Map<String, dynamic>> _user(String userId) =>
+      _db.collection('users').doc(userId);
+
+  /// A user's profile (`users/{userId}`) each time it changes; null until
+  /// the server has made it.
+  static Stream<Map<String, dynamic>?> profile(String userId) =>
+      _user(userId).snapshots().map((snapshot) => _plain(snapshot.data()));
+
+  /// A user's progress in every goal (`users/{userId}/goals`).
+  static Stream<List<Map<String, dynamic>>> goals(String userId) =>
+      _all(_user(userId).collection('goals'));
+
+  /// A user's whole wallet history (`users/{userId}/transactions`).
+  static Stream<List<Map<String, dynamic>>> transactions(String userId) =>
+      _all(_user(userId).collection('transactions'));
+
+  /// The friends a user invited (`users/{userId}/friends`).
+  static Stream<List<Map<String, dynamic>>> friends(String userId) =>
+      _all(_user(userId).collection('friends'));
+
+  /// Notes that the user started a goal (or installed the game). This is the
+  /// only thing the app may write; see `firestore.rules`.
+  static Future<void> markStarted(String userId, String gameId, String goalId) {
+    return _user(userId).collection('goals').doc('${gameId}__$goalId').set({
+      'gameId': gameId,
+      'goalId': goalId,
+      'started': true,
+      'startedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Every entry of [collection] each time one changes, each with its `id`.
+  static Stream<List<Map<String, dynamic>>> _all(
+    CollectionReference<Map<String, dynamic>> collection,
+  ) => collection.snapshots().map(
+    (snapshot) => [
+      for (final doc in snapshot.docs) {..._plain(doc.data())!, 'id': doc.id},
+    ],
+  );
 
   /// Firestore times as [DateTime], so the rest of the app needs no
   /// Firestore types.

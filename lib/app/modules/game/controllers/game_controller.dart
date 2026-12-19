@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/mixins/watches_progress.dart';
 import '../../../core/utils/app_snackbar.dart';
@@ -61,6 +62,15 @@ class GameController extends GetxController with WatchesProgress {
   Future<void> start(GameGoal goal) => _run(goal, () async {
     await repository.start(game, goal);
     if (goal.kind == GoalKind.install) {
+      // The demo's games are made up and have no store page.
+      final storeUrl = game.storeUrl;
+      if (storeUrl != null) {
+        await launchUrl(
+          Uri.parse(storeUrl),
+          mode: LaunchMode.externalApplication,
+        );
+        return;
+      }
       AppSnackbar.success(
         'game.installed_body'.trParams({'name': game.name}),
         title: 'game.installed_title'.tr,

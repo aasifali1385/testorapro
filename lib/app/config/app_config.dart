@@ -2,10 +2,11 @@ import 'package:flutter/foundation.dart';
 
 /// Build-time switches.
 abstract final class AppConfig {
-  /// Demo build: simulated games and payouts, guest sign-in, demo tools.
-  /// Build the real app with `--dart-define=DEMO=false` once a server-backed
-  /// TaskRepository exists.
-  static const bool isDemo = bool.fromEnvironment('DEMO', defaultValue: true);
+  /// Demo build: simulated games and payouts, guest sign-in, demo tools,
+  /// everything saved on the device. Build it with `--dart-define=DEMO=true`.
+  /// Without it, the app is the real one: games, progress and the wallet are
+  /// on the server.
+  static const bool isDemo = bool.fromEnvironment('DEMO');
 
   static const String _webUrl = String.fromEnvironment('WEB_URL');
   static const String _apkUrl = String.fromEnvironment('APK_URL');
@@ -26,12 +27,21 @@ abstract final class AppConfig {
     defaultValue: 'testora-demo-guest',
   );
 
-  /// The payment server: POST returns the QR code for a plan purchase.
-  /// Change it with `--dart-define=PAYMENT_API=https://...`.
-  static const String paymentApiUrl = String.fromEnvironment(
-    'PAYMENT_API',
-    defaultValue: 'https://bnx-trading-py.vercel.app/api/mojpay',
+  /// The server (the `server` folder, on Vercel), without a trailing slash.
+  /// Change it with `--dart-define=API_URL=https://.../api`.
+  static const String _apiUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://testorapro.vercel.app/api',
   );
+  static const String _paymentApiUrl = String.fromEnvironment('PAYMENT_API');
+
+  /// The payment endpoint: POST returns the QR code for a plan purchase.
+  /// `--dart-define=PAYMENT_API=https://...` points it somewhere else.
+  static String get paymentApiUrl =>
+      _paymentApiUrl.isNotEmpty ? _paymentApiUrl : '$_apiUrl/mojpay';
+
+  /// The wallet endpoint: check-in, claims, invite codes and withdrawals.
+  static String get walletApiUrl => '$_apiUrl/wallet';
 
   /// Where the website offers the Android app.
   static String get apkUrl =>

@@ -7,13 +7,14 @@ import 'app/config/app_config.dart';
 import 'app/core/theme/app_theme.dart';
 import 'app/core/translations/app_translations.dart';
 import 'app/core/utils/invite_link.dart';
+import 'app/data/repositories/server_task_repository.dart';
 import 'app/data/repositories/task_repository.dart';
 import 'app/data/services/auth_service.dart';
 import 'app/data/services/firestore_data.dart';
 import 'app/data/services/payment_api.dart';
 import 'app/data/services/plan_sync.dart';
 import 'app/data/services/settings_service.dart';
-import 'app/data/services/wallet_sync.dart';
+import 'app/data/services/wallet_api.dart';
 import 'app/routes/app_pages.dart';
 import 'firebase_options.dart';
 
@@ -43,20 +44,37 @@ Future<void> _initServices() async {
   final invite = InviteLink.fromLaunch();
   if (invite != null) settings.pendingInviteCode = invite;
 
-  if (!AppConfig.isDemo) {
-    // TODO: register the server-backed TaskRepository here.
-    throw UnimplementedError(
-      'Only the demo build exists. Run without '
-      '--dart-define=DEMO=false.',
+  // The real app keeps everything on the server. The demo simulates it all
+  // and saves it on the device.
+  final ServerTaskRepository? server;
+  if (AppConfig.isDemo) {
+    server = null;
+    Get.put<TaskRepository>(
+      DemoTaskRepository(
+        savedJson: settings.demoProgress,
+        onSave: settings.saveDemoProgress,
+      ),
+      permanent: true,
     );
+  } else {
+    server = ServerTaskRepository(
+      data: const PlayerData(
+        loadGames: FirestoreData.games,
+        profile: FirestoreData.profile,
+        goals: FirestoreData.goals,
+        transactions: FirestoreData.transactions,
+        friends: FirestoreData.friends,
+        markStarted: FirestoreData.markStarted,
+      ),
+      // The sign-in service starts after the repository, so it is looked up
+      // when the token is needed.
+      api: HttpWalletApi(
+        url: AppConfig.walletApiUrl,
+        idToken: () => Get.find<AuthService>().idToken(),
+      ),
+    );
+    Get.put<TaskRepository>(server, permanent: true);
   }
-  Get.put<TaskRepository>(
-    DemoTaskRepository(
-      savedJson: settings.demoProgress,
-      onSave: settings.saveDemoProgress,
-    ),
-    permanent: true,
-  );
   final auth = await Get.putAsync(() => AuthService().init(), permanent: true);
   Get.put<PaymentApi>(
     MojpayApi(
@@ -74,21 +92,14 @@ Future<void> _initServices() async {
     loadPlans: FirestoreData.plans,
     membershipOf: FirestoreData.membership,
   );
-  await plans.loadCatalog();
+  await Future.wait([plans.loadCatalog(), ?server?.loadGames()]);
+  // The repository first: it forgets the last player's plan.
+  server?.followUser(auth.currentUser?.uid);
   plans.followUser(auth.currentUser?.uid);
 
-  // Every wallet entry of the signed-in user is saved to the database.
-  final wallet = WalletSync(
-    repository: Get.find<TaskRepository>(),
-    save: FirestoreData.saveTransactions,
-    savedIds: settings.savedTransactionIds,
-    onSaved: settings.addSavedTransactionIds,
-  );
-  wallet.followUser(auth.currentUser?.uid);
-
   ever(auth.firebaseUser, (user) {
+    server?.followUser(user?.uid);
     plans.followUser(user?.uid);
-    wallet.followUser(user?.uid);
   });
 }
 

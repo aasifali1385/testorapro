@@ -51,3 +51,6 @@ app.*.map.json
 *firebase-adminsdk*.json
 service-account*.json
 .env
+
+# Firestore emulator (server/test_wallet.py)
+*-debug.log
