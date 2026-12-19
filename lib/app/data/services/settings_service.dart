@@ -11,6 +11,7 @@ class SettingsService extends GetxService {
   static const _localeKey = 'locale';
   static const _progressKey = 'demoProgress';
   static const _inviteKey = 'pendingInviteCode';
+  static const _savedTxKey = 'savedTransactionIds';
 
   static const supportedLocales = [Locale('en', 'US'), Locale('hi', 'IN')];
 
@@ -47,4 +48,17 @@ class SettingsService extends GetxService {
 
   String? get demoProgress => _box.read<String>(_progressKey);
   void saveDemoProgress(String json) => _box.write(_progressKey, json);
+
+  /// Wallet entries already saved to the database, newest last.
+  List<String> get savedTransactionIds =>
+      (_box.read<List<dynamic>>(_savedTxKey) ?? const []).cast<String>();
+
+  void addSavedTransactionIds(List<String> ids) {
+    final all = [...savedTransactionIds, ...ids];
+    // Old entries are never offered again, so only the recent IDs matter.
+    _box.write(
+      _savedTxKey,
+      all.length > 500 ? all.sublist(all.length - 500) : all,
+    );
+  }
 }

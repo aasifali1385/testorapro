@@ -13,6 +13,7 @@ import 'app/data/services/firestore_data.dart';
 import 'app/data/services/payment_api.dart';
 import 'app/data/services/plan_sync.dart';
 import 'app/data/services/settings_service.dart';
+import 'app/data/services/wallet_sync.dart';
 import 'app/routes/app_pages.dart';
 import 'firebase_options.dart';
 
@@ -75,7 +76,20 @@ Future<void> _initServices() async {
   );
   await plans.loadCatalog();
   plans.followUser(auth.currentUser?.uid);
-  ever(auth.firebaseUser, (user) => plans.followUser(user?.uid));
+
+  // Every wallet entry of the signed-in user is saved to the database.
+  final wallet = WalletSync(
+    repository: Get.find<TaskRepository>(),
+    save: FirestoreData.saveTransactions,
+    savedIds: settings.savedTransactionIds,
+    onSaved: settings.addSavedTransactionIds,
+  );
+  wallet.followUser(auth.currentUser?.uid);
+
+  ever(auth.firebaseUser, (user) {
+    plans.followUser(user?.uid);
+    wallet.followUser(user?.uid);
+  });
 }
 
 class TestoraApp extends StatelessWidget {
