@@ -1,0 +1,9 @@
+# Never upload keys or PC-only tools to Vercel.
+*firebase-adminsdk*.json
+service-account*.json
+.env
+admin.py
+seed.json
+test_wallet.py
+to_rupees.py
+__pycache__

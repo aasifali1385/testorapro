@@ -31,7 +31,7 @@ abstract final class AppConfig {
   /// Change it with `--dart-define=API_URL=https://.../api`.
   static const String _apiUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'https://testorapro.vercel.app/api',
+    defaultValue: 'https://testora-mu.vercel.app/api',
   );
   static const String _paymentApiUrl = String.fromEnvironment('PAYMENT_API');
 
