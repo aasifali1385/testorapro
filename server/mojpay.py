@@ -6,6 +6,11 @@ Paytm QR payments: create an order, check it, and mark it paid from Paytm's mail
                                 if PRODUCTS below is filled in)
                                 Returns the order ID and the UPI string for the QR.
 
+  POST /api/pay                 Cancel the caller's own unpaid order. Needs a
+                                Firebase login. Body: {"cancelOrderId": "ORD..."}
+                                A payment that still arrives for it is recorded
+                                and marks it paid.
+
   GET  /api/pay?orderId=ORD...  Status of the caller's own order. Needs a Firebase
                                 login. Also checks Gmail for new Paytm mails, at
                                 most once every MIN_CHECK_GAP_SECONDS for everyone.
@@ -362,7 +367,7 @@ def _read_fetch_response(data: list, validity: int) -> list:
 # ---------------------------------------------------------------------------
 # Firestore
 #
-#   orders/{orderId}     userId, status (pending | paid | expired), amountPaise,
+#   orders/{orderId}     userId, status (pending | paid | expired | cancelled), amountPaise,
 #                        productId, createdAt, expiresAt,
 #                        then paidAt, paidAmountPaise, paymentId, paidLate
 #   payments/gmail_{id}  one per Paytm payment mail: status (matched |
@@ -442,6 +447,24 @@ class Store:
             order = snap.to_dict()
             if order.get("status") == "pending":
                 change = {"status": "expired", "expiredAt": now}
+                tx.update(ref, change)
+                order.update(change)
+            return order
+        return self._run(step)
+
+    def cancel_order(self, order_id: str, user_id: str, now: datetime):
+        """
+        Marks the user's own pending order cancelled. Returns the order as it
+        is afterwards (a paid order stays paid), or None if they have no such order.
+        """
+        def step(tx):
+            ref = self._order(order_id)
+            snap = ref.get(transaction=tx)
+            order = snap.to_dict() if snap.exists else None
+            if order is None or order.get("userId") != user_id:
+                return None
+            if order.get("status") == "pending":
+                change = {"status": "cancelled", "cancelledAt": now}
                 tx.update(ref, change)
                 order.update(change)
             return order
@@ -528,7 +551,7 @@ class Store:
                     reason = "amount_mismatch"
                 elif order.get("status") == "paid":
                     reason = "order_already_paid"
-                elif order.get("status") not in ("pending", "expired"):
+                elif order.get("status") not in ("pending", "expired", "cancelled"):
                     reason = "order_not_payable"
                 else:
                     tx.set(pay_ref, {**base, "status": "matched", "orderId": order_id,
@@ -538,7 +561,8 @@ class Store:
                         "paidAt": mail.received,
                         "paidAmountPaise": amount,
                         "paymentId": payment_id,
-                        "paidLate": order.get("status") == "expired",
+                        "paidLate": order.get("status") != "pending",
+                        "statusBeforePaid": order.get("status"),
                     })
                     return "matched"
             tx.set(pay_ref, {**base, "status": "unmatched", "reason": reason})
@@ -677,6 +701,15 @@ def create_order(store, user_id: str, request: dict, now: datetime) -> dict:
     return {"orderId": order_id, **describe(order, now), "upi": upi_link(vpa, amount, order_id)}
 
 
+def cancel_order(store, user_id: str, order_id, now: datetime) -> dict:
+    order_id = order_id.strip().upper() if isinstance(order_id, str) else ""
+    order = (store.cancel_order(order_id, user_id, now)
+             if OUR_ORDER_ID.fullmatch(order_id) else None)
+    if order is None:
+        raise Problem(404, "no_such_order", "No such order.")
+    return {"orderId": order_id, **describe(order, now)}
+
+
 def order_status(store, user_id: str, order_id: str, now: datetime) -> dict:
     order_id = order_id.strip().upper()
     order = (store.claim_poll(order_id, user_id, now, MIN_POLL_GAP_SECONDS)
@@ -791,6 +824,8 @@ class handler(BaseHTTPRequestHandler):
             raise Problem(400, "bad_json", "The body must be JSON.")
         if not isinstance(request, dict):
             raise Problem(400, "bad_json", "The body must be a JSON object.")
+        if "cancelOrderId" in request:
+            return 200, cancel_order(get_store(), user_id, request["cancelOrderId"], now_utc())
         return 201, create_order(get_store(), user_id, request, now_utc())
 
     def _user(self) -> str:

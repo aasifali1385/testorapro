@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -56,7 +57,15 @@ Future<void> _initServices() async {
   );
   final auth = await Get.putAsync(() => AuthService().init(), permanent: true);
   Get.put<PaymentApi>(
-    MojpayApi(url: AppConfig.paymentApiUrl, idToken: auth.idToken),
+    MojpayApi(
+      url: AppConfig.paymentApiUrl,
+      idToken: auth.idToken,
+      orderDocument: (orderId) => FirebaseFirestore.instance
+          .collection('orders')
+          .doc(orderId)
+          .snapshots()
+          .map((snapshot) => snapshot.data()),
+    ),
     permanent: true,
   );
 }

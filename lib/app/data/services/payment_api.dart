@@ -8,6 +8,7 @@ class PaymentOrder {
     required this.orderId,
     required this.upi,
     required this.expiresAt,
+    this.validFor = const Duration(seconds: 180),
     this.pollSeconds = 10,
   });
 
@@ -20,6 +21,9 @@ class PaymentOrder {
   /// The server stops accepting the QR code shortly after this.
   final DateTime expiresAt;
 
+  /// How long the QR code was valid when it was made, for the countdown.
+  final Duration validFor;
+
   /// How often the server wants to be asked about this order.
   final int pollSeconds;
 
@@ -30,12 +34,12 @@ class PaymentOrder {
     if (orderId is! String || upi is! String || upi.isEmpty) return null;
     final secondsLeft = json['secondsLeft'];
     final pollSeconds = json['pollSeconds'];
+    final validFor = Duration(seconds: secondsLeft is int ? secondsLeft : 180);
     return PaymentOrder(
       orderId: orderId,
       upi: upi,
-      expiresAt: now.add(
-        Duration(seconds: secondsLeft is int ? secondsLeft : 180),
-      ),
+      expiresAt: now.add(validFor),
+      validFor: validFor,
       pollSeconds: pollSeconds is int && pollSeconds > 0 ? pollSeconds : 10,
     );
   }
@@ -70,8 +74,17 @@ abstract class PaymentApi {
     required int amountPaise,
   });
 
-  /// What the server knows about the payment for [orderId].
+  /// Asks the server about the payment for [orderId]. Asking also makes the
+  /// server look for new payments, for every order.
   Future<OrderState> orderState(String orderId);
+
+  /// The order's state as the server saves it, sent again whenever it
+  /// changes. It changes as soon as anyone's check finds the payment.
+  Stream<OrderState> watchOrder(String orderId);
+
+  /// Cancels an unpaid order. Returns [OrderState.paid] if the money had
+  /// already arrived, in which case the order stays paid.
+  Future<OrderState> cancelOrder(String orderId);
 }
 
 /// The MojPay endpoint: POST creates an order and returns its UPI link, and
@@ -80,6 +93,7 @@ class MojpayApi implements PaymentApi {
   MojpayApi({
     required this.url,
     required this.idToken,
+    this.orderDocument,
     http.Client? client,
     DateTime Function()? clock,
   }) : _client = client ?? http.Client(),
@@ -87,6 +101,10 @@ class MojpayApi implements PaymentApi {
 
   final String url;
   final Future<String?> Function() idToken;
+
+  /// The saved order (`orders/{orderId}` in Firestore) each time it changes;
+  /// null while it doesn't exist. Without it, [watchOrder] sends nothing.
+  final Stream<Map<String, dynamic>?> Function(String orderId)? orderDocument;
   final http.Client _client;
   final DateTime Function() _clock;
 
@@ -143,16 +161,52 @@ class MojpayApi implements PaymentApi {
       if (e.code == 'too_soon') return OrderState.pending;
       rethrow;
     }
-    final state = switch (json['status']) {
-      'paid' => OrderState.paid,
-      'pending' => OrderState.pending,
-      _ => OrderState.expired,
-    };
-    if (state != OrderState.pending && _open?.orderId == orderId) {
+    final state = _stateIn(json);
+    if (state != OrderState.pending) _forget(orderId);
+    return state;
+  }
+
+  @override
+  Stream<OrderState> watchOrder(String orderId) {
+    final documents = orderDocument?.call(orderId);
+    if (documents == null) return const Stream.empty();
+    return documents
+        .where((data) => data != null)
+        .map((data) => _stateIn(data!))
+        .distinct()
+        .map((state) {
+          if (state != OrderState.pending) _forget(orderId);
+          return state;
+        });
+  }
+
+  @override
+  Future<OrderState> cancelOrder(String orderId) async {
+    // Cancelled or not, this QR code is not shown again.
+    _forget(orderId);
+    final json = await _send(
+      (headers) => _client.post(
+        Uri.parse(url),
+        headers: {...headers, 'Content-Type': 'application/json'},
+        body: jsonEncode({'cancelOrderId': orderId}),
+      ),
+    );
+    return _stateIn(json);
+  }
+
+  /// Cancelled orders count as expired: both are over without a payment.
+  static OrderState _stateIn(Map<String, dynamic> json) =>
+      switch (json['status']) {
+        'paid' => OrderState.paid,
+        'pending' => OrderState.pending,
+        _ => OrderState.expired,
+      };
+
+  void _forget(String orderId) {
+    if (_open?.orderId == orderId) {
       _open = null;
       _openFor = null;
     }
-    return state;
   }
 
   Future<Map<String, dynamic>> _send(

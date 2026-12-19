@@ -59,8 +59,12 @@ Buying a plan opens a payment page that shows only a QR code. The server is
 - The app POSTs `{"amountPaise": 2450, "productId": "starter"}` with the
   player's Firebase ID token and draws the `upi` link from the reply as a QR
   code. The QR code is valid for 3 minutes.
-- It then asks `?orderId=` every 10 seconds. `paid` starts the plan; `expired`
-  offers a new QR code.
+- It listens to the order in Firestore (`orders/{orderId}`): `paid` starts the
+  plan and `expired` offers a new QR code. It also asks `?orderId=` every 10
+  seconds, because that call is what makes the server check for payments.
+  Firestore rules must let a signed-in user read their own orders.
+- Going back asks "Cancel transaction" or "Wait". Cancel POSTs
+  `{"cancelOrderId": "ORD..."}`. Coming back to the app checks at once.
 - The server must use a service account of the same Firebase project as the
   app (`testorapro`), or it refuses every sign-in with 401.
 - Guests have no Firebase sign-in, so they must sign in with Google to pay.

@@ -138,4 +138,44 @@ void main() {
     reply = http.Response('{"ok": true, "status": "paid"}', 200);
     expect(await mojpay.orderState('ORD1AAAAAA'), OrderState.paid);
   });
+
+  test('cancelling tells the server and drops the QR code', () async {
+    final bodies = <Object?>[];
+    var posts = 0;
+    final mojpay = api((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      bodies.add(body);
+      if (body.containsKey('cancelOrderId')) {
+        return http.Response('{"ok": true, "status": "cancelled"}', 200);
+      }
+      return created('ORD${++posts}AAAAAA');
+    });
+    final first = await create(mojpay);
+    expect(await mojpay.cancelOrder(first.orderId), OrderState.expired);
+    expect(bodies.last, {'cancelOrderId': 'ORD1AAAAAA'});
+    // The cancelled order is not shown again.
+    expect((await create(mojpay)).orderId, 'ORD2AAAAAA');
+  });
+
+  test('the saved order is watched for its status', () async {
+    final mojpay = MojpayApi(
+      url: url,
+      idToken: () async => 'token-1',
+      orderDocument: (orderId) => Stream.fromIterable([
+        null,
+        {'status': 'pending'},
+        {'status': 'pending', 'lastPolledAt': 1},
+        {'status': 'paid'},
+      ]),
+    );
+    expect(await mojpay.watchOrder('ORD1AAAAAA').toList(), [
+      OrderState.pending,
+      OrderState.paid,
+    ]);
+    // Without Firestore there is nothing to watch.
+    expect(
+      await api((_) async => created('ORD1AAAAAA')).watchOrder('X').toList(),
+      isEmpty,
+    );
+  });
 }
