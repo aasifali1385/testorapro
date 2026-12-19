@@ -235,7 +235,14 @@ class PaymentController extends GetxController
     paid.value = true;
     // Close the "cancel or wait" question if it is open.
     if (Get.isDialogOpen ?? false) Get.back<bool>(result: false);
-    await repository.joinPlan(plan, paymentRef: orderId);
+    // The server saves the plan too; if that has already arrived, keep it.
+    if (repository.progress.membership?.paymentRef != orderId) {
+      try {
+        await repository.joinPlan(plan, paymentRef: orderId);
+      } catch (e) {
+        debugPrint('Starting the plan here failed, the server has it: $e');
+      }
+    }
     syncProgress();
     // Let the "payment received" screen be seen.
     await Future<void>.delayed(successPause);

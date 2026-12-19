@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Keys and passwords for the payment server: never commit these.
+*firebase-adminsdk*.json
+service-account*.json
+.env

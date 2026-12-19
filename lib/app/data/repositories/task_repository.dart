@@ -25,6 +25,13 @@ abstract class TaskRepository {
   List<Plan> get plans;
   Plan? planById(String? id);
 
+  /// Replaces the plans on sale with the server's list.
+  void setPlans(List<Plan> plans);
+
+  /// Takes over the plan the server has saved for the player. The server
+  /// decides, so this isn't checked against the current plan.
+  void setMembership(Membership membership);
+
   /// The latest progress.
   PlayerProgress get progress;
 
@@ -115,8 +122,25 @@ class DemoTaskRepository implements TaskRepository {
     return null;
   }
 
+  List<Plan> _plans = demoPlans;
+
   @override
-  List<Plan> get plans => demoPlans;
+  List<Plan> get plans => _plans;
+
+  @override
+  void setPlans(List<Plan> plans) => _plans = List.unmodifiable(plans);
+
+  @override
+  void setMembership(Membership membership) {
+    final current = _progress.membership;
+    if (current != null &&
+        current.paymentRef == membership.paymentRef &&
+        current.planId == membership.planId &&
+        current.endsAt == membership.endsAt) {
+      return;
+    }
+    _emit(_progress.withMembership(membership));
+  }
 
   @override
   Plan? planById(String? id) {

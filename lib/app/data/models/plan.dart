@@ -16,6 +16,28 @@ class Plan {
     this.offerUntil,
   });
 
+  /// Reads a plan as the server's database stores it (`plans/{id}`). Null
+  /// when a needed value is missing or wrong, so a bad entry is left out.
+  static Plan? fromServer(String id, Map<String, dynamic> data) {
+    final name = data['name'];
+    final price = _whole(data['pricePaise']);
+    final reward = _whole(data['rewardPercent']);
+    if (name is! String || name.isEmpty) return null;
+    if (price == null || price <= 0 || reward == null || reward <= 0) {
+      return null;
+    }
+    final offer = _whole(data['offerPercent']) ?? 0;
+    return Plan(
+      id: id,
+      name: name,
+      pricePaise: price,
+      rewardPercent: reward,
+      color: _color(data['color']) ?? 0xFF1B8A5A,
+      offerPercent: offer > 0 && offer < 100 ? offer : 0,
+      offerUntil: _time(data['offerUntil']),
+    );
+  }
+
   final String id;
 
   /// Brand name, the same in every language.
@@ -58,6 +80,25 @@ class Plan {
       : '${rewardPercent / 100}x';
 }
 
+int? _whole(Object? value) =>
+    value is num && value == value.roundToDouble() ? value.toInt() : null;
+
+/// A time from the database, or text like "2027-01-01T00:00:00+05:30".
+DateTime? _time(Object? value) => switch (value) {
+  DateTime() => value.toLocal(),
+  String() => DateTime.tryParse(value)?.toLocal(),
+  _ => null,
+};
+
+/// "#1B8A5A" or an ARGB number.
+int? _color(Object? value) {
+  if (value is num) return value.toInt();
+  if (value is! String) return null;
+  final hex = value.replaceFirst('#', '');
+  final rgb = hex.length == 6 ? int.tryParse(hex, radix: 16) : null;
+  return rgb == null ? null : 0xFF000000 | rgb;
+}
+
 /// The same day and time next month, or that month's last day if it is
 /// shorter (31 Jan → 28 Feb).
 DateTime addMonth(DateTime date) {
@@ -97,13 +138,42 @@ class Membership {
         paymentRef: paymentRef,
       );
 
+  /// Reads a bought plan as the server's database stores it
+  /// (`memberships/{userId}`). Null when a needed value is missing.
+  static Membership? fromServer(Map<String, dynamic> data) {
+    final planId = data['planId'];
+    final reward = _whole(data['rewardPercent']);
+    final limit = _whole(data['earnLimitPaise']);
+    final paid = _whole(data['paidPaise']);
+    final startedAt = _time(data['startedAt']);
+    final endsAt = _time(data['endsAt']);
+    if (planId is! String ||
+        reward == null ||
+        limit == null ||
+        paid == null ||
+        startedAt == null ||
+        endsAt == null) {
+      return null;
+    }
+    final orderId = data['orderId'];
+    return Membership(
+      planId: planId,
+      rewardPercent: reward,
+      earnLimitPaise: limit,
+      paidPaise: paid,
+      startedAt: startedAt,
+      endsAt: endsAt,
+      paymentRef: orderId is String ? orderId : null,
+    );
+  }
+
   final String planId;
   final int rewardPercent;
   final int earnLimitPaise;
   final int paidPaise;
   final DateTime startedAt;
 
-  /// The UPI transaction ID (UTR) the player gave for the payment.
+  /// The payment server's order ID for the payment.
   final String? paymentRef;
 
   /// First moment the plan no longer applies. Plans never renew by themselves.

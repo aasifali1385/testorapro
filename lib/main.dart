@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +9,9 @@ import 'app/core/translations/app_translations.dart';
 import 'app/core/utils/invite_link.dart';
 import 'app/data/repositories/task_repository.dart';
 import 'app/data/services/auth_service.dart';
+import 'app/data/services/firestore_data.dart';
 import 'app/data/services/payment_api.dart';
+import 'app/data/services/plan_sync.dart';
 import 'app/data/services/settings_service.dart';
 import 'app/routes/app_pages.dart';
 import 'firebase_options.dart';
@@ -60,14 +61,21 @@ Future<void> _initServices() async {
     MojpayApi(
       url: AppConfig.paymentApiUrl,
       idToken: auth.idToken,
-      orderDocument: (orderId) => FirebaseFirestore.instance
-          .collection('orders')
-          .doc(orderId)
-          .snapshots()
-          .map((snapshot) => snapshot.data()),
+      orderDocument: FirestoreData.order,
     ),
     permanent: true,
   );
+
+  // The plans on sale and the signed-in user's bought plan come from the
+  // server's database.
+  final plans = PlanSync(
+    repository: Get.find<TaskRepository>(),
+    loadPlans: FirestoreData.plans,
+    membershipOf: FirestoreData.membership,
+  );
+  await plans.loadCatalog();
+  plans.followUser(auth.currentUser?.uid);
+  ever(auth.firebaseUser, (user) => plans.followUser(user?.uid));
 }
 
 class TestoraApp extends StatelessWidget {

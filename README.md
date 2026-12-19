@@ -65,6 +65,15 @@ Buying a plan opens a payment page that shows only a QR code. The server is
   Firestore rules must let a signed-in user read their own orders.
 - Going back asks "Cancel transaction" or "Wait". Cancel POSTs
   `{"cancelOrderId": "ORD..."}`. Coming back to the app checks at once.
+- Plans are in Firestore. `plans/{planId}` holds name, `pricePaise`,
+  `rewardPercent`, `color`, `offerPercent`, `offerUntil` and `active`; the app
+  loads them at start (the built-in plans are the fallback) and the server
+  takes the price from there. Add the four plans once with
+  `python server/setup_plans.py`.
+- When a plan's order is paid, the server saves `memberships/{userId}` and the
+  app takes the plan from there, so it survives a reinstall.
+- Firestore rules: anyone may read `plans`; a signed-in user may read their
+  own `orders` and `memberships/{their ID}`; nobody may write.
 - The server must use a service account of the same Firebase project as the
   app (`testorapro`), or it refuses every sign-in with 401.
 - Guests have no Firebase sign-in, so they must sign in with Google to pay.

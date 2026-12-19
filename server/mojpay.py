@@ -1,36 +1,39 @@
 """
-Paytm QR payments: create an order, check it, and mark it paid from Paytm's mail.
+Paytm QR payments for plans: create an order, check it, cancel it, and mark it
+paid from Paytm's mail.
 
-  POST /api/pay                 Create an order. Needs a Firebase login.
-                                Body: {"amountPaise": 49900}   (or {"productId": "..."}
-                                if PRODUCTS below is filled in)
-                                Returns the order ID and the UPI string for the QR.
+  POST /api/mojpay                 Create an order for a plan. Body: {"productId": "starter"}
+                                   The price comes from that plan in the "plans"
+                                   collection, never from the app. Returns the order
+                                   ID and the UPI string for the QR. Paying the order
+                                   starts the plan for the user ("memberships").
 
-  POST /api/pay                 Cancel the caller's own unpaid order. Needs a
-                                Firebase login. Body: {"cancelOrderId": "ORD..."}
-                                A payment that still arrives for it is recorded
-                                and marks it paid.
+  POST /api/mojpay                 Cancel the caller's own unpaid order.
+                                   Body: {"cancelOrderId": "ORD..."}
+                                   A payment that still arrives for it is recorded
+                                   and marks it paid.
 
-  GET  /api/pay?orderId=ORD...  Status of the caller's own order. Needs a Firebase
-                                login. Also checks Gmail for new Paytm mails, at
-                                most once every MIN_CHECK_GAP_SECONDS for everyone.
+  GET  /api/mojpay?orderId=ORD...  Status of the caller's own order. Also checks
+                                   Gmail for new Paytm mails, at most once every
+                                   MIN_CHECK_GAP_SECONDS for everyone.
 
-  GET  /api/pay?sweep=1         Only checks Gmail. Needs the header
-                                "X-Sweep-Key: <SWEEP_KEY>". Call it every few
-                                minutes from your own scheduler so payments that
-                                arrive after the user closed the app are recorded.
+  GET  /api/mojpay?sweep=1         Only checks Gmail. Needs the header
+                                   "X-Sweep-Key: <SWEEP_KEY>". Call it every few
+                                   minutes from your own scheduler so payments that
+                                   arrive after the user closed the app are recorded.
 
-"Needs a Firebase login" means the header
+Every call except the sweep needs the header
     Authorization: Bearer <Firebase ID token of the signed-in user>
 
 The app never tells this file that something is paid. An order becomes "paid"
 only when a mail from Paytm, verified by Gmail, names that order ID and the
 same amount.
 
+The plans themselves are added with setup_plans.py, on your own PC.
+
 On your own PC (uses the real Gmail account and the real Firestore):
-    python api/pay.py sweep
-    python api/pay.py create <userId> <amountPaise>
-    python api/pay.py status <orderId>
+    python mojpay.py sweep
+    python mojpay.py status <orderId>
 """
 
 import email
@@ -50,13 +53,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.utils import parseaddr, parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, urlparse
 
 # ---------------------------------------------------------------------------
 # SETTINGS
 #
 # An environment variable of the same name (Vercel -> Project Settings ->
-# Environment Variables, or the .env file next to the api folder on your PC)
+# Environment Variables, or the .env file next to this file on your PC)
 # wins over the value typed here. Keep passwords and keys in environment
 # variables, not in this file.
 # ---------------------------------------------------------------------------
@@ -64,29 +67,22 @@ GMAIL_ADDRESS = ""
 GMAIL_APP_PASSWORD = ""
 PAYTM_SENDER = "no-reply@paytm.com"
 
-# Your Paytm Business UPI ID and shop name, exactly as in your working QR.
-UPI_VPA = "paytmqr281005050101lw98gw46ntlo@paytm"
-UPI_NAME = "MojPay"
-
-# The full text inside your Paytm QR. When this is filled in, every order's QR
-# is this text plus the amount and the order ID, and UPI_VPA / UPI_NAME above
-# are not used.
+# The full text inside your Paytm QR. Every order's QR is this text plus the
+# amount and the order ID.
 UPI_QR_BASE = "upi://pay?pa=paytmqr281005050101lw98gw46ntlo@paytm&pn=Paytm%20Merchant&mc=5499&mode=02&orgid=000000&paytmqr=281005050101LW98GW46NTLO&sign=MEQCIBXzu63cgg6cvXjSs2iakJ6Y7ZHqg3b8bjBiBvLcDb7oAiAqQRuyhixwRIfxGwghBCrE8Wd7LTDUNj80G61BJyEd8g==&tn=Verified Paytm Account"
 
-# Any long random string. Required by GET /api/pay?sweep=1.
+# Any long random string. Required by GET /api/mojpay?sweep=1.
 SWEEP_KEY = ""
 
 # The Firebase service account key.
 #   On Vercel: put the whole content of the JSON file in the environment
 #              variable FIREBASE_SERVICE_ACCOUNT.
-#   On your PC: leave everything empty; the *firebase-adminsdk*.json file in
-#              the project folder is found automatically. Or name a file here.
+#   On your PC: leave this empty; the *firebase-adminsdk*.json file next to
+#              this file, or in the folder above, is found automatically. Or
+#              put the file's name here. Never paste the key itself here.
 FIREBASE_KEY_FILE = ""
 
-# Fixed prices. If you fill this in, the app sends {"productId": "..."} and can
-# no longer choose the amount itself. Example: {"gold_monthly": 49900}
-# Empty = the app sends {"amountPaise": ...} and any amount in the range is taken.
-PRODUCTS = {}
+# A plan's price must be inside this range.
 MIN_AMOUNT_PAISE = 100          # Rs 1
 MAX_AMOUNT_PAISE = 10_000_000   # Rs 1,00,000
 
@@ -116,6 +112,12 @@ FIRST_RUN_LOOKBACK_SECONDS = 900
 
 ORDERS = "orders"
 PAYMENTS = "payments"
+PLANS = "plans"
+MEMBERSHIPS = "memberships"
+
+# Plans last one month, counted in this time zone (India), like the app does.
+PLAN_TZ = timezone(timedelta(hours=5, minutes=30))
+
 STATE_DOC = ("system", "paytmMail")
 
 
@@ -370,6 +372,11 @@ def _read_fetch_response(data: list, validity: int) -> list:
 #   orders/{orderId}     userId, status (pending | paid | expired | cancelled), amountPaise,
 #                        productId, createdAt, expiresAt,
 #                        then paidAt, paidAmountPaise, paymentId, paidLate
+#                        and for a plan: plan {planId, rewardPercent, earnLimitPaise}
+#   plans/{planId}       name, pricePaise, rewardPercent, color, offerPercent,
+#                        offerUntil, active (added by setup_plans.py)
+#   memberships/{userId} the plan the user bought last: planId, rewardPercent,
+#                        earnLimitPaise, paidPaise, startedAt, endsAt, orderId
 #   payments/gmail_{id}  one per Paytm payment mail: status (matched |
 #                        unmatched | rejected), reason, orderId, amountPaise, ...
 #   system/paytmMail     which mails are done, and when Gmail was last checked
@@ -394,6 +401,10 @@ class Store:
     # -- orders ------------------------------------------------------------
     def get_order(self, order_id: str):
         snap = self._order(order_id).get()
+        return snap.to_dict() if snap.exists else None
+
+    def get_plan(self, plan_id: str):
+        snap = self.db.collection(PLANS).document(plan_id).get()
         return snap.to_dict() if snap.exists else None
 
     def claim_poll(self, order_id: str, user_id: str, now: datetime, min_gap_seconds: float):
@@ -564,6 +575,17 @@ class Store:
                         "paidLate": order.get("status") != "pending",
                         "statusBeforePaid": order.get("status"),
                     })
+                    plan = order.get("plan")
+                    if isinstance(plan, dict) and order.get("userId"):
+                        # The plan starts with the payment, in the same step.
+                        tx.set(self.db.collection(MEMBERSHIPS).document(order["userId"]), {
+                            **plan,
+                            "paidPaise": amount,
+                            "startedAt": mail.received,
+                            "endsAt": add_month(mail.received),
+                            "orderId": order_id,
+                            "updatedAt": now,
+                        })
                     return "matched"
             tx.set(pay_ref, {**base, "status": "unmatched", "reason": reason})
             return "unmatched:" + reason
@@ -594,12 +616,21 @@ def firebase_app():
 
 
 def _key_file() -> str:
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    """The key file: the one named in FIREBASE_KEY_FILE, or the only one found
+    in this file's folder or the folder above it."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    folders = [here, os.path.dirname(here)]
     named = setting("FIREBASE_KEY_FILE")
     if named:
-        return named if os.path.isabs(named) else os.path.join(root, named)
-    found = (glob.glob(os.path.join(root, "*firebase-adminsdk*.json"))
-             + glob.glob(os.path.join(root, "service-account*.json")))
+        if os.path.isabs(named):
+            return named
+        for folder in folders:
+            if os.path.exists(os.path.join(folder, named)):
+                return os.path.join(folder, named)
+        raise Problem(503, "not_configured", f"FIREBASE_KEY_FILE: {named} was not found.")
+    found = [path for folder in folders
+             for pattern in ("*firebase-adminsdk*.json", "service-account*.json")
+             for path in glob.glob(os.path.join(folder, pattern))]
     if len(found) != 1:
         raise Problem(503, "not_configured",
                       "Set FIREBASE_SERVICE_ACCOUNT (Vercel) or FIREBASE_KEY_FILE (your PC).")
@@ -627,7 +658,7 @@ def verify_user(id_token: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# The three jobs
+# The jobs
 # ---------------------------------------------------------------------------
 def check_mail(store, now: datetime, min_gap_seconds: float = None) -> dict:
     """Reads new Paytm mails and records each one. Safe to call at any time."""
@@ -665,24 +696,21 @@ def process_mail(store, mail: Mail, now: datetime) -> str:
 
 
 def create_order(store, user_id: str, request: dict, now: datetime) -> dict:
-    vpa = setting("UPI_VPA")
-    if not vpa and not setting("UPI_QR_BASE"):
-        raise Problem(503, "not_configured", "UPI_QR_BASE or UPI_VPA is not set.")
+    if not setting("UPI_QR_BASE"):
+        raise Problem(503, "not_configured", "UPI_QR_BASE is not set.")
 
-    product_id = request.get("productId")
-    if PRODUCTS:
-        if not isinstance(product_id, str) or product_id not in PRODUCTS:
-            raise Problem(400, "unknown_product", "productId is missing or not known.")
-        amount = PRODUCTS[product_id]
-    else:
-        amount = request.get("amountPaise")
-        if (isinstance(amount, bool) or not isinstance(amount, int)
-                or not MIN_AMOUNT_PAISE <= amount <= MAX_AMOUNT_PAISE):
-            raise Problem(400, "bad_amount",
-                          f"amountPaise must be a whole number from {MIN_AMOUNT_PAISE} "
-                          f"to {MAX_AMOUNT_PAISE}.")
-        if product_id is not None and (not isinstance(product_id, str) or len(product_id) > 100):
-            raise Problem(400, "bad_product", "productId must be a short text.")
+    plan_id = request.get("productId")
+    plan = (store.get_plan(plan_id)
+            if isinstance(plan_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,40}", plan_id)
+            else None)
+    if plan is None:
+        raise Problem(400, "unknown_plan", "productId is missing or is not a plan.")
+    if plan.get("active") is False:
+        raise Problem(400, "plan_not_available", "This plan is not sold now.")
+    # The price is ours, whatever the app sent.
+    amount = plan_price(plan, now)
+    if amount is None or not MIN_AMOUNT_PAISE <= amount <= MAX_AMOUNT_PAISE:
+        raise Problem(503, "not_configured", f"Plan {plan_id} has no valid pricePaise.")
 
     if store.open_orders(user_id, now) >= MAX_PENDING_PER_USER:
         raise Problem(429, "too_many_open_orders",
@@ -690,7 +718,11 @@ def create_order(store, user_id: str, request: dict, now: datetime) -> dict:
 
     expires = now + timedelta(seconds=ORDER_TTL_SECONDS)
     order = {"userId": user_id, "status": "pending", "amountPaise": amount,
-             "productId": product_id, "createdAt": now, "expiresAt": expires}
+             "productId": plan_id, "createdAt": now, "expiresAt": expires,
+             # The terms as sold, so later changes to the plan don't touch this order.
+             "plan": {"planId": plan_id,
+                      "rewardPercent": _whole(plan.get("rewardPercent")) or 100,
+                      "earnLimitPaise": _whole(plan.get("pricePaise")) * 2}}
     for _ in range(5):
         order_id = new_order_id(now)
         if store.create_order(order_id, order):
@@ -698,7 +730,52 @@ def create_order(store, user_id: str, request: dict, now: datetime) -> dict:
     else:
         raise Problem(500, "try_again", "Could not make an order ID.")
 
-    return {"orderId": order_id, **describe(order, now), "upi": upi_link(vpa, amount, order_id)}
+    return {"orderId": order_id, **describe(order, now), "upi": upi_link(amount, order_id)}
+
+
+def _whole(value):
+    """The value as a whole number, or None (True and 4.5 are not whole numbers)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return None
+
+
+def _when(value):
+    """A Firestore time, or a text like 2027-01-01T00:00:00+05:30, as a datetime."""
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str) and value.strip():
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=PLAN_TZ)
+    return None
+
+
+def plan_price(plan: dict, now: datetime):
+    """What the plan costs now, in paise: the full price, or less during its offer."""
+    price = _whole(plan.get("pricePaise"))
+    if price is None:
+        return None
+    percent = _whole(plan.get("offerPercent")) or 0
+    until = _when(plan.get("offerUntil"))
+    if 0 < percent < 100 and until is not None and now < until:
+        return price * (100 - percent) // 100
+    return price
+
+
+def add_month(start: datetime) -> datetime:
+    """The same day and time next month in India, or that month's last day if shorter."""
+    local = start.astimezone(PLAN_TZ)
+    year, month = (local.year + 1, 1) if local.month == 12 else (local.year, local.month + 1)
+    first_of_following = datetime(year + (month == 12), month % 12 + 1, 1)
+    last_day = (first_of_following - timedelta(days=1)).day
+    return local.replace(year=year, month=month, day=min(local.day, last_day)).astimezone(timezone.utc)
 
 
 def cancel_order(store, user_id: str, order_id, now: datetime) -> dict:
@@ -766,21 +843,16 @@ def new_order_id(now: datetime) -> str:
     return "ORD" + now.strftime("%y%m%d") + "".join(secrets.choice(letters) for _ in range(10))
 
 
-def upi_link(vpa: str, amount_paise: int, order_id: str) -> str:
+def upi_link(amount_paise: int, order_id: str) -> str:
+    """The shop's QR text with this order's amount and ID added."""
     amount = f"{amount_paise // 100}.{amount_paise % 100:02d}"
-    base = setting("UPI_QR_BASE")
-    if base:
-        # Keep the QR's own fields exactly as they are; only the amount,
-        # currency and order ID are ours.
-        start, _, fields = base.partition("?")
-        kept = [f for f in fields.split("&")
-                if f and f.split("=", 1)[0].lower() not in ("am", "cu", "tr")]
-        return (start + "?" + "&".join(kept).replace(" ", "%20")
-                + f"&am={amount}&cu=INR&tr={order_id}")
-    name = setting("UPI_NAME")
-    parts = [("pa", vpa)] + ([("pn", name)] if name else []) + [
-        ("am", amount), ("cu", "INR"), ("tr", order_id)]
-    return "upi://pay?" + "&".join(f"{k}={quote(v, safe='@')}" for k, v in parts)
+    # Keep the QR's own fields exactly as they are; only the amount, currency
+    # and order ID are ours.
+    start, _, fields = setting("UPI_QR_BASE").partition("?")
+    kept = [f for f in fields.split("&")
+            if f and f.split("=", 1)[0].lower() not in ("am", "cu", "tr")]
+    return (start + "?" + "&".join(kept).replace(" ", "%20")
+            + f"&am={amount}&cu=INR&tr={order_id}")
 
 
 # ---------------------------------------------------------------------------
@@ -879,16 +951,13 @@ def _load_env_file(path: str) -> None:
 
 
 def main() -> None:
-    _load_env_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
+    load_env()
     args = sys.argv[1:]
-    usage = ("python api/pay.py sweep\n"
-             "python api/pay.py create <userId> <amountPaise>\n"
-             "python api/pay.py status <orderId>")
+    usage = ("python mojpay.py sweep\n"
+             "python mojpay.py status <orderId>")
     try:
         if args[:1] == ["sweep"]:
             result = check_mail(get_store(), now_utc(), min_gap_seconds=0)
-        elif args[:1] == ["create"] and len(args) == 3:
-            result = create_order(get_store(), args[1], {"amountPaise": int(args[2])}, now_utc())
         elif args[:1] == ["status"] and len(args) == 2:
             order = get_store().get_order(args[1].upper())
             result = describe(order, now_utc()) if order else {"error": "no such order"}
