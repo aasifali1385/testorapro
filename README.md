@@ -51,13 +51,21 @@ saved on the device, so the whole flow can be tried without a server.
 
 ### Before charging for plans
 
-Buying a plan opens a payment page: a UPI QR code with the amount filled in,
-an "open UPI app" button, the UPI ID, name and note to pay by hand, and a box
-for the 12-digit UPI transaction ID (UTR). Set where the money goes with
-`--dart-define=UPI_ID=you@bank --dart-define=UPI_NAME="Your Name"`; the default
-ID is a placeholder.
+Buying a plan opens a payment page that shows only a QR code. The server is
+`server/mojpay.py` (default address
+`https://bnx-trading-py.vercel.app/api/mojpay`, change it with
+`--dart-define=PAYMENT_API=...`):
 
-The demo does not check the payment. Before a real launch:
+- The app POSTs `{"amountPaise": 2450, "productId": "starter"}` with the
+  player's Firebase ID token and draws the `upi` link from the reply as a QR
+  code. The QR code is valid for 3 minutes.
+- It then asks `?orderId=` every 10 seconds. `paid` starts the plan; `expired`
+  offers a new QR code.
+- The server must use a service account of the same Firebase project as the
+  app (`testorapro`), or it refuses every sign-in with 401.
+- Guests have no Firebase sign-in, so they must sign in with Google to pay.
+
+Before a real launch:
 
 - Get legal advice. Paying to join and earning up to 2x back can be treated as
   a money circulation or deposit scheme in India. Payouts should be funded by

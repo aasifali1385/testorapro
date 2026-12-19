@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testora/app/core/utils/money.dart';
-import 'package:testora/app/core/utils/upi.dart';
 import 'package:testora/app/data/demo/demo_games.dart';
 import 'package:testora/app/data/demo/demo_plans.dart';
 import 'package:testora/app/data/models/game_offer.dart';
@@ -377,23 +376,6 @@ void main() {
     expect(p.doneToday(game, now), isFalse);
     final current = p.currentGoal(game)!;
     expect(p.statusOf(game, current, now), GoalStatus.inProgress);
-  });
-
-  test('UPI links and transaction IDs', () {
-    expect(
-      upiPayLink(
-        upiId: 'shop@okbank',
-        payeeName: 'Testora Pro',
-        amountPaise: 2450,
-        note: 'Testora Starter ABC234',
-      ),
-      'upi://pay?pa=shop%40okbank&pn=Testora%20Pro&am=24.50&cu=INR'
-      '&tn=Testora%20Starter%20ABC234',
-    );
-    expect(parseUtr(' 1234 5678 9012 '), '123456789012');
-    expect(parseUtr('12345678901'), isNull);
-    expect(parseUtr('12345678901a'), isNull);
-    expect(parseUtr(null), isNull);
   });
 
   test('formatRupees uses Indian digit grouping', () {

@@ -19,17 +19,18 @@ abstract final class AppConfig {
     return 'https://testorapro.web.app';
   }
 
-  /// The UPI ID that plan payments go to, and the name shown for it. Set
-  /// them for a real build with `--dart-define=UPI_ID=...` and
-  /// `--dart-define=UPI_NAME=...`. The default is a placeholder that can't
-  /// receive money.
-  static const String upiId = String.fromEnvironment(
-    'UPI_ID',
-    defaultValue: 'testorapro@upi',
+  /// The account ID every guest in the demo uses, so one known ID can be
+  /// given access on the server. Change it with `--dart-define=DEMO_UID=...`.
+  static const String demoUid = String.fromEnvironment(
+    'DEMO_UID',
+    defaultValue: 'testora-demo-guest',
   );
-  static const String upiPayeeName = String.fromEnvironment(
-    'UPI_NAME',
-    defaultValue: 'Testora Pro',
+
+  /// The payment server: POST returns the QR code for a plan purchase.
+  /// Change it with `--dart-define=PAYMENT_API=https://...`.
+  static const String paymentApiUrl = String.fromEnvironment(
+    'PAYMENT_API',
+    defaultValue: 'https://bnx-trading-py.vercel.app/api/mojpay',
   );
 
   /// Where the website offers the Android app.

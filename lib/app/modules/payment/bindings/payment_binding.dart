@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../data/repositories/task_repository.dart';
+import '../../../data/services/payment_api.dart';
 import '../controllers/payment_controller.dart';
 
 class PaymentBinding extends Bindings {
@@ -11,7 +12,7 @@ class PaymentBinding extends Bindings {
       final plan = Get.find<TaskRepository>().planById(id);
       // PlanCanBeBoughtMiddleware redirects other ids before this runs.
       if (plan == null) throw StateError('Unknown plan "$id"');
-      return PaymentController(plan);
+      return PaymentController(plan, Get.find<PaymentApi>());
     });
   }
 }

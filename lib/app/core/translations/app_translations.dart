@@ -173,26 +173,16 @@ class AppTranslations extends Translations {
     'pay.amount': 'Amount',
     'pay.offer': '@percent% off @price',
     'pay.scan': 'Scan and pay',
-    'pay.scan_body': 'Use Google Pay, PhonePe, Paytm, BHIM or any UPI app.',
-    'pay.open_app': 'Pay @amount in a UPI app',
-    'pay.no_app': 'No UPI app opened. Scan the QR code from another phone.',
-    'pay.details': 'Or pay with these details',
-    'pay.upi_id': 'UPI ID',
-    'pay.payee': 'Name',
-    'pay.note': 'Note',
-    'pay.copied': '@what copied.',
-    'pay.after': 'Confirm your payment',
-    'pay.utr_help':
-        'After paying, enter the 12-digit UPI transaction ID (UTR) from your '
-        'UPI app\'s payment details.',
-    'pay.utr_label': 'UPI transaction ID (UTR)',
-    'pay.utr_hint': '12 digits',
-    'pay.utr_invalid': 'Enter the 12-digit transaction ID from your UPI app.',
-    'pay.submit': 'I have paid',
-    'pay.verify_note': 'Your plan starts once we confirm the payment.',
-    'pay.demo_note':
-        'Demo: the payment isn\'t checked, and the plan starts as soon as '
-        'you submit.',
+    'pay.sign_in': 'Sign in with Google to get your payment QR code.',
+    'pay.offline': 'Couldn\'t reach the payment server. Check your connection.',
+    'pay.failed': 'Couldn\'t load the QR code. Please try again.',
+    'pay.rejected':
+        'The payment server didn\'t accept your sign-in. Sign out, sign in '
+        'again, then retry.',
+    'pay.too_many':
+        'You have too many unpaid QR codes. Wait 3 minutes, then try again.',
+    'pay.expired': 'This QR code has expired. Get a new one to pay.',
+    'pay.retry': 'Try again',
     'plan.joined_title': 'You are a @name tester!',
     'plan.joined_body': 'Higher task rewards are on until @date.',
     'plan.limit_reached':
@@ -290,6 +280,8 @@ class AppTranslations extends Translations {
     // Profile
     'profile.title': 'Profile',
     'profile.guest_mode': 'Guest mode',
+    'profile.account_id': 'Account ID: @id',
+    'profile.id_copied': 'Account ID copied.',
     'profile.total_earned': 'Total earned',
     'profile.goals_completed': 'Goals completed',
     'profile.games_played': 'Games played',
@@ -473,25 +465,17 @@ class AppTranslations extends Translations {
     'pay.amount': 'राशि',
     'pay.offer': '@price पर @percent% की छूट',
     'pay.scan': 'स्कैन करके भुगतान करें',
-    'pay.scan_body': 'Google Pay, PhonePe, Paytm, BHIM या कोई भी UPI ऐप चलेगा।',
-    'pay.open_app': 'UPI ऐप से @amount भुगतान करें',
-    'pay.no_app': 'कोई UPI ऐप नहीं खुला। दूसरे फ़ोन से QR कोड स्कैन करें।',
-    'pay.details': 'या इन जानकारियों से भुगतान करें',
-    'pay.upi_id': 'UPI ID',
-    'pay.payee': 'नाम',
-    'pay.note': 'नोट',
-    'pay.copied': '@what कॉपी हो गया।',
-    'pay.after': 'अपना भुगतान कन्फ़र्म करें',
-    'pay.utr_help':
-        'भुगतान के बाद, UPI ऐप की पेमेंट डिटेल में दिखने वाला 12 अंकों का UPI '
-        'ट्रांज़ैक्शन ID (UTR) डालें।',
-    'pay.utr_label': 'UPI ट्रांज़ैक्शन ID (UTR)',
-    'pay.utr_hint': '12 अंक',
-    'pay.utr_invalid': 'UPI ऐप से 12 अंकों का ट्रांज़ैक्शन ID डालें।',
-    'pay.submit': 'मैंने भुगतान कर दिया',
-    'pay.verify_note': 'भुगतान कन्फ़र्म होते ही आपका प्लान शुरू होगा।',
-    'pay.demo_note':
-        'डेमो: भुगतान की जांच नहीं होती, सबमिट करते ही प्लान शुरू हो जाता है।',
+    'pay.sign_in': 'भुगतान का QR कोड पाने के लिए Google से साइन इन करें।',
+    'pay.offline': 'पेमेंट सर्वर से संपर्क नहीं हुआ। अपना इंटरनेट जांचें।',
+    'pay.failed': 'QR कोड लोड नहीं हुआ। कृपया फिर से कोशिश करें।',
+    'pay.rejected':
+        'पेमेंट सर्वर ने आपका साइन इन स्वीकार नहीं किया। साइन आउट करके फिर से '
+        'साइन इन करें, फिर दोबारा कोशिश करें।',
+    'pay.too_many':
+        'आपके बहुत सारे QR कोड बिना भुगतान के हैं। 3 मिनट रुककर फिर से कोशिश '
+        'करें।',
+    'pay.expired': 'यह QR कोड एक्सपायर हो गया है। भुगतान के लिए नया लें।',
+    'pay.retry': 'फिर से कोशिश करें',
     'plan.joined_title': 'आप अब @name टेस्टर हैं!',
     'plan.joined_body': '@date तक टास्क पर ज़्यादा इनाम मिलेगा।',
     'plan.limit_reached':
@@ -585,6 +569,8 @@ class AppTranslations extends Translations {
     // Profile
     'profile.title': 'प्रोफ़ाइल',
     'profile.guest_mode': 'मेहमान मोड',
+    'profile.account_id': 'अकाउंट ID: @id',
+    'profile.id_copied': 'अकाउंट ID कॉपी हो गया।',
     'profile.total_earned': 'कुल कमाई',
     'profile.goals_completed': 'पूरे लक्ष्य',
     'profile.games_played': 'खेले गए गेम',

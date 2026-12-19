@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../middlewares/auth_middleware.dart';
@@ -29,7 +28,11 @@ abstract final class AppPages {
   static const initial = Routes.splash;
 
   static final routes = <GetPage<dynamic>>[
-    GetPage(name: Routes.splash, page: () => const SplashView(), binding: SplashBinding()),
+    GetPage(
+      name: Routes.splash,
+      page: () => const SplashView(),
+      binding: SplashBinding(),
+    ),
     GetPage(
       name: Routes.onboarding,
       page: () => const OnboardingView(),

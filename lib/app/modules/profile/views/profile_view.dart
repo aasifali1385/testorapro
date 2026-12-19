@@ -52,6 +52,21 @@ class ProfileView extends GetView<ProfileController> {
                   controller.email!,
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
+              if (controller.accountId != null)
+                TextButton.icon(
+                  onPressed: controller.copyAccountId,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.copy_rounded, size: 14),
+                  label: Text(
+                    'profile.account_id'.trParams({
+                      'id': controller.accountId!,
+                    }),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               if (controller.isGuest)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),

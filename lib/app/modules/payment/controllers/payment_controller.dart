@@ -1,85 +1,128 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'dart:async';
 
-import '../../../config/app_config.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
+
 import '../../../core/mixins/watches_progress.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/date_format.dart';
-import '../../../core/utils/upi.dart';
 import '../../../data/models/plan.dart';
+import '../../../data/services/payment_api.dart';
 import '../../../routes/app_pages.dart';
 
-/// Paying for one plan by UPI: show the QR code and details, then take the
-/// transaction ID the player got from their UPI app.
+/// Paying for one plan: asks the payment server for a QR code, shows it, and
+/// starts the plan once the server says the money arrived.
 class PaymentController extends GetxController with WatchesProgress {
-  PaymentController(this.plan);
+  PaymentController(this.plan, this._api);
 
   final Plan plan;
+  final PaymentApi _api;
 
-  final RxBool submitting = false.obs;
+  /// The server marks an order expired this long after its QR code runs out,
+  /// to give a last-second payment time to arrive.
+  static const _expiryGrace = Duration(seconds: 30);
+
+  final RxBool loading = true.obs;
+  final Rxn<PaymentOrder> order = Rxn<PaymentOrder>();
+  final Rxn<PaymentFailureKind> failure = Rxn<PaymentFailureKind>();
+
+  /// The QR code ran out before a payment arrived.
+  final RxBool expired = false.obs;
+
+  Timer? _poll;
+  bool _checking = false;
+  bool _joined = false;
 
   int get amountPaise => plan.priceOn(now);
 
-  String get upiId => AppConfig.upiId;
-  String get payeeName => AppConfig.upiPayeeName;
-
-  /// Sent with the payment, so it can be matched to the player and plan.
-  String get note => 'Testora ${plan.name} ${progress.value.referrals.myCode}';
-
-  String get payLink => upiPayLink(
-    upiId: upiId,
-    payeeName: payeeName,
-    amountPaise: amountPaise,
-    note: note,
-  );
-
-  Future<void> copy(String label, String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    AppSnackbar.success('pay.copied'.trParams({'what': label}));
+  @override
+  void onInit() {
+    super.onInit();
+    loadQr();
   }
 
-  /// Opens the phone's UPI app with the amount and note filled in.
-  Future<void> openUpiApp() async {
-    try {
-      final opened = await launchUrl(
-        Uri.parse(payLink),
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened) AppSnackbar.info('pay.no_app'.tr);
-    } catch (e) {
-      debugPrint('No UPI app could open the payment: $e');
-      AppSnackbar.info('pay.no_app'.tr);
-    }
+  @override
+  void onClose() {
+    _poll?.cancel();
+    super.onClose();
   }
 
-  static String? validateUtr(String? value) =>
-      parseUtr(value) == null ? 'pay.utr_invalid'.tr : null;
-
-  /// Sends the transaction ID. Returns true when the plan is running.
-  Future<bool> submit(String utrText) async {
-    final utr = parseUtr(utrText);
-    if (utr == null || submitting.value) return false;
-    submitting.value = true;
+  /// Gets the QR code from the server.
+  Future<void> loadQr() async {
+    _poll?.cancel();
+    loading.value = true;
+    failure.value = null;
+    expired.value = false;
+    order.value = null;
     try {
-      await repository.joinPlan(plan, paymentRef: utr);
-      syncProgress();
-      _leave();
-      AppSnackbar.success(
-        'plan.joined_body'.trParams({
-          'date': formatDate(progress.value.membership!.lastDay),
-        }),
-        title: 'plan.joined_title'.trParams({'name': plan.name}),
+      final result = await _api.createOrder(
+        planId: plan.id,
+        amountPaise: amountPaise,
       );
-      return true;
+      if (isClosed) return;
+      order.value = result;
+      // As often as the server asks (10 seconds).
+      _poll = Timer.periodic(
+        Duration(seconds: result.pollSeconds),
+        (_) => _check(),
+      );
+    } on PaymentFailure catch (e) {
+      debugPrint('Loading the payment QR code failed: $e');
+      failure.value = e.kind;
     } catch (e, st) {
-      debugPrint('Joining a plan failed: $e\n$st');
-      AppSnackbar.error('common.try_again'.tr);
-      return false;
+      debugPrint('Loading the payment QR code failed: $e\n$st');
+      failure.value = PaymentFailureKind.server;
     } finally {
-      submitting.value = false;
+      loading.value = false;
     }
+  }
+
+  Future<void> _check() async {
+    final current = order.value;
+    if (current == null || _checking || _joined) return;
+    _checking = true;
+    try {
+      final state = await _api.orderState(current.orderId);
+      if (isClosed) return;
+      switch (state) {
+        case OrderState.paid:
+          await _join(current.orderId);
+        case OrderState.expired:
+          _expire();
+        case OrderState.pending:
+          _expireIfOverdue(current);
+      }
+    } catch (e) {
+      // A short network or server problem: the next check tries again.
+      debugPrint('Checking the payment failed: $e');
+      _expireIfOverdue(current);
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<void> _join(String orderId) async {
+    _joined = true;
+    _poll?.cancel();
+    await repository.joinPlan(plan, paymentRef: orderId);
+    syncProgress();
+    _leave();
+    AppSnackbar.success(
+      'plan.joined_body'.trParams({
+        'date': formatDate(progress.value.membership!.lastDay),
+      }),
+      title: 'plan.joined_title'.trParams({'name': plan.name}),
+    );
+  }
+
+  void _expireIfOverdue(PaymentOrder current) {
+    if (DateTime.now().isAfter(current.expiresAt.add(_expiryGrace))) _expire();
+  }
+
+  void _expire() {
+    _poll?.cancel();
+    order.value = null;
+    expired.value = true;
   }
 
   /// Back to the plans page, also when this page was opened from a link.

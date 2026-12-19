@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../config/app_config.dart';
 import '../../routes/app_pages.dart';
 import 'settings_service.dart';
 
@@ -29,6 +30,13 @@ class AuthService extends GetxService {
 
   User? get currentUser => firebaseUser.value;
   bool get isLoggedIn => firebaseUser.value != null || isGuest.value;
+
+  /// The account ID: the Firebase user ID, or the fixed demo ID for guests.
+  String? get uid =>
+      currentUser?.uid ?? (isGuest.value ? AppConfig.demoUid : null);
+
+  /// Proves to the payment server who is signed in. Null for guests.
+  Future<String?> idToken() async => currentUser?.getIdToken();
 
   String get displayName {
     final name = currentUser?.displayName;

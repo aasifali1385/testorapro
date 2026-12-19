@@ -2,24 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:testora/app/config/app_config.dart';
 import 'package:testora/app/core/translations/app_translations.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
+import 'package:testora/app/data/services/payment_api.dart';
 import 'package:testora/app/modules/payment/bindings/payment_binding.dart';
 import 'package:testora/app/modules/payment/views/payment_view.dart';
 import 'package:testora/app/modules/plans/bindings/plans_binding.dart';
 import 'package:testora/app/modules/plans/views/plans_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
 
+/// Stands in for the payment server.
+class FakePaymentApi implements PaymentApi {
+  final List<Map<String, Object>> orders = [];
+  PaymentFailureKind? failWith;
+  OrderState state = OrderState.pending;
+
+  @override
+  Future<PaymentOrder> createOrder({
+    required String planId,
+    required int amountPaise,
+  }) async {
+    final fail = failWith;
+    if (fail != null) throw PaymentFailure(fail);
+    orders.add({'planId': planId, 'amountPaise': amountPaise});
+    return PaymentOrder(
+      orderId: 'ORD${orders.length}',
+      upi:
+          'upi://pay?pa=shop@bank&am=${amountPaise / 100}&tr=ORD${orders.length}',
+      expiresAt: DateTime.now().add(const Duration(minutes: 3)),
+    );
+  }
+
+  @override
+  Future<OrderState> orderState(String orderId) async => state;
+}
+
+/// A little longer than the app waits between its checks.
+const untilNextCheck = Duration(seconds: 12);
+
 void main() {
   late DateTime now;
   late DemoTaskRepository repo;
+  late FakePaymentApi api;
 
   setUp(() {
     now = DateTime(2026, 12, 12, 10);
     Get.testMode = true;
     repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
     Get.put<TaskRepository>(repo);
+    api = FakePaymentApi();
+    Get.put<PaymentApi>(api);
   });
 
   tearDown(Get.reset);
@@ -56,12 +88,12 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> pay(WidgetTester tester, String utr, String button) async {
-    await tester.enterText(find.byType(TextFormField), utr);
-    await tester.ensureVisible(find.text(button));
+  /// The server answers [state] at the app's next check.
+  Future<void> answer(WidgetTester tester, OrderState state) async {
+    api.state = state;
+    await tester.pump(untilNextCheck);
     await settle(tester);
-    await tester.tap(find.text(button));
-    await settle(tester);
+    api.state = OrderState.pending;
   }
 
   testWidgets('buy Starter at half price by UPI, then move up to Silver', (
@@ -88,33 +120,39 @@ void main() {
     expect(find.text('Pay for Starter'), findsNothing);
     await tester.tap(find.text('Continue to pay ₹24.50'));
     await settle(tester);
-    // The payment page is only about paying.
+    // The payment page shows only the QR code the server sent.
     expect(find.text('Pay for Starter'), findsOneWidget);
     expect(find.text('Most you can earn from tasks'), findsNothing);
-    expect(find.text('50% off ₹49'), findsNothing);
-    expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.text('₹24.50'), findsWidgets);
-    expect(find.text(AppConfig.upiId), findsOneWidget);
-    final code = repo.progress.referrals.myCode;
-    expect(find.text('Testora Starter $code'), findsOneWidget);
+    expect(find.text('₹24.50'), findsNothing);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(api.orders.single, {'planId': 'starter', 'amountPaise': 2450});
     final qr = tester.widget<QrImageView>(find.byType(QrImageView));
     expect(qr.semanticsLabel, 'Scan and pay');
 
-    // A wrong transaction ID is refused; nothing is bought.
-    await pay(tester, '1234', 'I have paid');
+    // Nothing is bought until the server has the money.
+    await answer(tester, OrderState.pending);
+    expect(repo.progress.membership, isNull);
+    expect(find.byType(QrImageView), findsOneWidget);
+
+    // An expired QR code is replaced by a new order.
+    await answer(tester, OrderState.expired);
+    expect(find.byType(QrImageView), findsNothing);
     expect(
-      find.text('Enter the 12-digit transaction ID from your UPI app.'),
+      find.text('This QR code has expired. Get a new one to pay.'),
       findsOneWidget,
     );
-    expect(repo.progress.membership, isNull);
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(api.orders, hasLength(2));
 
-    await pay(tester, '123456789012', 'I have paid');
+    await answer(tester, OrderState.paid);
     expect(find.text('Pay for Starter'), findsNothing);
     expect(find.text('Starter tester'), findsOneWidget);
     expect(find.text('Active until 12 Jan 2027'), findsOneWidget);
     expect(find.text('Your plan'), findsOneWidget);
     expect(repo.progress.membership!.paidPaise, 2450);
-    expect(repo.progress.membership!.paymentRef, '123456789012');
+    expect(repo.progress.membership!.paymentRef, 'ORD2');
 
     await tester.pump(const Duration(seconds: 5));
     await settle(tester);
@@ -126,8 +164,9 @@ void main() {
     );
     await tester.tap(find.text('Continue to pay ₹99'));
     await settle(tester);
-    expect(find.text('Pay ₹99 in a UPI app'), findsOneWidget);
-    await pay(tester, '999988887777', 'I have paid');
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(api.orders.last['amountPaise'], 9900);
+    await answer(tester, OrderState.paid);
     expect(find.text('Silver tester'), findsOneWidget);
     expect(find.text('Available when your current plan ends'), findsOneWidget);
     // Let the snackbar close before the test ends.
@@ -143,10 +182,21 @@ void main() {
     expect(find.text('50% छूट'), findsNothing);
     await tester.tap(find.text('Starter चुनें'));
     await settle(tester);
+    // A guest has no sign-in to show the payment server.
+    api.failWith = PaymentFailureKind.notSignedIn;
     await tester.tap(find.text('₹49 भुगतान के लिए आगे बढ़ें'));
     await settle(tester);
-    expect(find.text('UPI ऐप से ₹49 भुगतान करें'), findsOneWidget);
-    expect(find.text('मैंने भुगतान कर दिया'), findsOneWidget);
+    expect(find.byType(QrImageView), findsNothing);
+    expect(
+      find.text('भुगतान का QR कोड पाने के लिए Google से साइन इन करें।'),
+      findsOneWidget,
+    );
+
+    api.failWith = null;
+    await tester.tap(find.text('फिर से कोशिश करें'));
+    await settle(tester);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(api.orders.single['amountPaise'], 4900);
     expect(repo.progress.membership, isNull);
   });
 }

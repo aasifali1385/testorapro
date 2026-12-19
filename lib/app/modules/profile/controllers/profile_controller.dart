@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../core/mixins/watches_progress.dart';
@@ -20,6 +21,14 @@ class ProfileController extends GetxController with WatchesProgress {
   String? get email => _auth.currentUser?.email;
   String? get photoUrl => _auth.currentUser?.photoURL;
   bool get isGuest => _auth.isGuest.value;
+  String? get accountId => _auth.uid;
+
+  Future<void> copyAccountId() async {
+    final id = accountId;
+    if (id == null) return;
+    await Clipboard.setData(ClipboardData(text: id));
+    AppSnackbar.success('profile.id_copied'.tr);
+  }
 
   int get totalEarnedPaise => _p.totalEarnedPaise;
   int get goalsCompleted => _p.goalsCompleted;

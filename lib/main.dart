@@ -9,6 +9,7 @@ import 'app/core/translations/app_translations.dart';
 import 'app/core/utils/invite_link.dart';
 import 'app/data/repositories/task_repository.dart';
 import 'app/data/services/auth_service.dart';
+import 'app/data/services/payment_api.dart';
 import 'app/data/services/settings_service.dart';
 import 'app/routes/app_pages.dart';
 import 'firebase_options.dart';
@@ -53,7 +54,11 @@ Future<void> _initServices() async {
     ),
     permanent: true,
   );
-  await Get.putAsync(() => AuthService().init(), permanent: true);
+  final auth = await Get.putAsync(() => AuthService().init(), permanent: true);
+  Get.put<PaymentApi>(
+    MojpayApi(url: AppConfig.paymentApiUrl, idToken: auth.idToken),
+    permanent: true,
+  );
 }
 
 class TestoraApp extends StatelessWidget {
@@ -61,8 +66,6 @@ class TestoraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
-
     return GetMaterialApp(
       title: 'Testora Pro',
       debugShowCheckedModeBanner: false,

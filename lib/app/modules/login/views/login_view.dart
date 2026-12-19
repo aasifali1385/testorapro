@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
@@ -97,7 +98,7 @@ class LoginView extends GetView<LoginController> {
             ),
           ),
         ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.5),
-        if (AppConfig.isDemo) ...[
+        if (kDebugMode && AppConfig.isDemo) ...[
           const SizedBox(height: 8),
           Obx(
             () => TextButton(
