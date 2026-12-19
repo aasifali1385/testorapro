@@ -49,8 +49,8 @@ class GameView extends GetView<GameController> {
                   return SliverList.list(
                     children: [
                       _RewardCard(
-                        totalPaise: controller.totalPaise,
-                        earnedPaise: controller.earnedPaise,
+                        totalReward: controller.totalReward,
+                        earned: controller.earned,
                         done: controller.goalsDone,
                         total: controller.goalsTotal,
                       ).animate().fadeIn().slideY(begin: 0.2),
@@ -107,10 +107,8 @@ class GameView extends GetView<GameController> {
                                     goal: goals[i],
                                     status: controller.statusOf(goals[i]),
                                     progress: controller.progressOf(goals[i]),
-                                    rewardPaise: controller.paidOrReward(
-                                      goals[i],
-                                    ),
-                                    payoutPaise: controller.payoutFor(goals[i]),
+                                    reward: controller.paidOrReward(goals[i]),
+                                    payout: controller.payoutFor(goals[i]),
                                     onUpgrade: controller.openPlans,
                                     busy: busyId == goals[i].id,
                                     anyBusy: busyId != null,
@@ -222,14 +220,14 @@ class _Header extends StatelessWidget {
 
 class _RewardCard extends StatelessWidget {
   const _RewardCard({
-    required this.totalPaise,
-    required this.earnedPaise,
+    required this.totalReward,
+    required this.earned,
     required this.done,
     required this.total,
   });
 
-  final int totalPaise;
-  final int earnedPaise;
+  final int totalReward;
+  final int earned;
   final int done;
   final int total;
 
@@ -256,8 +254,7 @@ class _RewardCard extends StatelessWidget {
                       style: const TextStyle(color: Colors.white70),
                     ),
                     AnimatedMoney(
-                      paise: earnedPaise,
-                      alwaysShowPaise: false,
+                      rupees: earned,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 30,
@@ -268,7 +265,7 @@ class _RewardCard extends StatelessWidget {
                 ),
               ),
               Text(
-                'game.of_total'.trParams({'amount': formatRupees(totalPaise)}),
+                'game.of_total'.trParams({'amount': formatRupees(totalReward)}),
                 style: const TextStyle(
                   color: AppColors.accent,
                   fontWeight: FontWeight.w800,
@@ -489,8 +486,8 @@ class _GoalTile extends StatelessWidget {
     required this.goal,
     required this.status,
     required this.progress,
-    required this.rewardPaise,
-    required this.payoutPaise,
+    required this.reward,
+    required this.payout,
     required this.onUpgrade,
     required this.busy,
     required this.anyBusy,
@@ -506,11 +503,11 @@ class _GoalTile extends StatelessWidget {
   final int progress;
 
   /// The reward on the player's plan.
-  final int rewardPaise;
+  final int reward;
 
-  /// What claiming pays now. Less than [rewardPaise], or 0, when the plan's
+  /// What claiming pays now. Less than [reward], or 0, when the plan's
   /// earning limit is (almost) used up.
-  final int payoutPaise;
+  final int payout;
   final VoidCallback onUpgrade;
   final bool busy;
   final bool anyBusy;
@@ -614,7 +611,7 @@ class _GoalTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                _RewardChip(paise: rewardPaise),
+                _RewardChip(rupees: reward),
               ],
             ),
             AnimatedSize(
@@ -647,15 +644,15 @@ class _GoalTile extends StatelessWidget {
                     )
                   : const SizedBox(width: double.infinity),
             ),
-            if (ready && payoutPaise < rewardPaise)
+            if (ready && payout < reward)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  payoutPaise == 0
+                  payout == 0
                       ? 'plan.limit_reached'.tr
                       : 'plan.limit_partial'.trParams({
-                          'left': formatRupees(payoutPaise),
-                          'reward': formatRupees(rewardPaise),
+                          'left': formatRupees(payout),
+                          'reward': formatRupees(reward),
                         }),
                   style: const TextStyle(
                     color: AppColors.streak,
@@ -674,7 +671,7 @@ class _GoalTile extends StatelessWidget {
                   child: FadeTransition(opacity: animation, child: child),
                 ),
                 child: KeyedSubtree(
-                  key: ValueKey('$status-$busy-${payoutPaise == 0}'),
+                  key: ValueKey('$status-$busy-${payout == 0}'),
                   child: _action(),
                 ),
               ),
@@ -732,7 +729,7 @@ class _GoalTile extends StatelessWidget {
         icon: const Icon(Icons.refresh_rounded, size: 18),
         label: Text('game.check'.tr),
       ),
-      GoalStatus.completed when payoutPaise == 0 => OutlinedButton.icon(
+      GoalStatus.completed when payout == 0 => OutlinedButton.icon(
         onPressed: onUpgrade,
         style: OutlinedButton.styleFrom(minimumSize: size),
         icon: const Icon(Icons.rocket_launch_rounded, size: 18),
@@ -752,7 +749,7 @@ class _GoalTile extends StatelessWidget {
               ),
               icon: const Icon(Icons.redeem_rounded, size: 20),
               label: Text(
-                'game.claim'.trParams({'amount': formatRupees(payoutPaise)}),
+                'game.claim'.trParams({'amount': formatRupees(payout)}),
               ),
             )
             .animate(onPlay: (c) => c.repeat(reverse: true))
@@ -798,9 +795,9 @@ class _TodayChip extends StatelessWidget {
 }
 
 class _RewardChip extends StatelessWidget {
-  const _RewardChip({required this.paise});
+  const _RewardChip({required this.rupees});
 
-  final int paise;
+  final int rupees;
 
   @override
   Widget build(BuildContext context) {
@@ -811,7 +808,7 @@ class _RewardChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        '+${formatRupees(paise)}',
+        '+${formatRupees(rupees)}',
         style: const TextStyle(
           color: AppColors.accentDark,
           fontWeight: FontWeight.w800,

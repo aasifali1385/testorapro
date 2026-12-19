@@ -130,9 +130,9 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  /// Opens Word Garden with its ₹3 goal reached and [earnedPaise] already
+  /// Opens Word Garden with its ₹3 goal reached and [earned] already
   /// paid this month, without a plan (₹50 limit).
-  Future<void> openNearLimit(WidgetTester tester, int earnedPaise) async {
+  Future<void> openNearLimit(WidgetTester tester, int earned) async {
     final game = demoGames.firstWhere((g) => g.id == 'word-garden');
     final progress = const PlayerProgress()
         .withGoal(
@@ -149,7 +149,7 @@ void main() {
           WalletTransaction(
             id: 'earlier',
             kind: TransactionKind.goalReward,
-            amountPaise: earnedPaise,
+            amount: earned,
             createdAt: now,
           ),
         );
@@ -181,7 +181,7 @@ void main() {
   }
 
   testWidgets('a claim the limit cuts short says so first', (tester) async {
-    await openNearLimit(tester, 4900);
+    await openNearLimit(tester, 49);
     expect(find.text('Claim ₹1'), findsOneWidget);
     expect(
       find.textContaining('Claiming now pays ₹1 instead of ₹3'),
@@ -192,7 +192,7 @@ void main() {
   testWidgets('a used-up limit offers plans instead of a claim', (
     tester,
   ) async {
-    await openNearLimit(tester, 5000);
+    await openNearLimit(tester, 50);
     expect(find.textContaining('Claim ₹'), findsNothing);
     expect(
       find.textContaining("You reached this month's earning limit"),

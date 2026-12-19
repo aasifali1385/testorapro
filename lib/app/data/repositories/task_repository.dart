@@ -229,7 +229,7 @@ class DemoTaskRepository implements TaskRepository {
       kind: TransactionKind.goalReward,
       title: goal.title,
       subtitle: game.name,
-      amountPaise: payout,
+      amount: payout,
       createdAt: now,
     );
     var next = _progress
@@ -238,7 +238,7 @@ class DemoTaskRepository implements TaskRepository {
           goal,
           _progress
               .goal(game, goal)
-              .copyWith(claimed: true, claimedAt: now, paidPaise: payout),
+              .copyWith(claimed: true, claimedAt: now, paid: payout),
         )
         .withTransaction(tx);
     final claimed = next.transactions.first;
@@ -253,7 +253,7 @@ class DemoTaskRepository implements TaskRepository {
               kind: TransactionKind.referralBonus,
               title: referrals.usedCode!,
               subtitle: WalletTransaction.referralWelcome,
-              amountPaise: Referrals.welcomeBonusPaise,
+              amount: Referrals.welcomeBonus,
               createdAt: now,
             ),
           );
@@ -322,7 +322,7 @@ class DemoTaskRepository implements TaskRepository {
           kind: TransactionKind.referralBonus,
           title: friends[index].name,
           subtitle: WalletTransaction.referralFriend,
-          amountPaise: reward,
+          amount: reward,
           createdAt: now,
         ),
       );
@@ -357,7 +357,7 @@ class DemoTaskRepository implements TaskRepository {
       id: _newId(),
       kind: TransactionKind.dailyBonus,
       title: '$day',
-      amountPaise: _progress.nextCheckInReward(now),
+      amount: _progress.nextCheckInReward(now),
       createdAt: now,
     );
     _emit(_progress.withCheckIn(now).withTransaction(tx));
@@ -374,7 +374,7 @@ class DemoTaskRepository implements TaskRepository {
       id: _newId(),
       kind: TransactionKind.withdrawal,
       title: upiId,
-      amountPaise: -_progress.balancePaise,
+      amount: -_progress.balance,
       createdAt: _clock(),
     );
     _emit(_progress.withTransaction(tx));
@@ -421,7 +421,7 @@ class DemoTaskRepository implements TaskRepository {
             started: true,
             value: play.target,
             claimed: true,
-            paidPaise: play.rewardPaise,
+            paid: play.reward,
             claimedAt: twoDaysAgo,
           ),
         )
@@ -431,7 +431,7 @@ class DemoTaskRepository implements TaskRepository {
             kind: TransactionKind.goalReward,
             title: play.title,
             subtitle: game.name,
-            amountPaise: play.rewardPaise,
+            amount: play.reward,
             createdAt: twoDaysAgo,
           ),
         )
@@ -442,7 +442,7 @@ class DemoTaskRepository implements TaskRepository {
             started: true,
             value: levels.target,
             claimed: true,
-            paidPaise: levels.rewardPaise,
+            paid: levels.reward,
             claimedAt: yesterday,
           ),
         )
@@ -452,7 +452,7 @@ class DemoTaskRepository implements TaskRepository {
             kind: TransactionKind.goalReward,
             title: levels.title,
             subtitle: game.name,
-            amountPaise: levels.rewardPaise,
+            amount: levels.reward,
             createdAt: yesterday,
           ),
         )

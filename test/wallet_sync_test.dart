@@ -42,7 +42,7 @@ void main() {
     expect(writes.single.$1, 'user-1');
     expect(writes.single.$2.single.id, bonus.id);
     expect(writes.single.$2.single.kind, TransactionKind.dailyBonus);
-    expect(writes.single.$2.single.balanceAfterPaise, isNotNull);
+    expect(writes.single.$2.single.balanceAfter, isNotNull);
     expect(remembered, [bonus.id]);
 
     // Other changes don't save it again.

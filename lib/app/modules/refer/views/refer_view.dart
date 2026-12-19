@@ -52,7 +52,7 @@ class ReferView extends GetView<ReferController> {
                 staggered(
                   _Stats(
                     joined: r.friends.length,
-                    earnedPaise: r.earnedPaise,
+                    earned: r.earned,
                     rewardedThisMonth: controller.rewardedThisMonth,
                   ),
                 ),
@@ -293,12 +293,12 @@ class _Hero extends StatelessWidget {
 class _Stats extends StatelessWidget {
   const _Stats({
     required this.joined,
-    required this.earnedPaise,
+    required this.earned,
     required this.rewardedThisMonth,
   });
 
   final int joined;
-  final int earnedPaise;
+  final int earned;
   final int rewardedThisMonth;
 
   @override
@@ -333,7 +333,7 @@ class _Stats extends StatelessWidget {
       child: Row(
         children: [
           stat('$joined', 'refer.stat_joined'.tr),
-          stat(formatRupees(earnedPaise), 'refer.stat_earned'.tr),
+          stat(formatRupees(earned), 'refer.stat_earned'.tr),
           stat(
             'refer.month_value'.trParams({
               'count': '$rewardedThisMonth',
@@ -495,10 +495,10 @@ class _FriendTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final (text, color, icon) = !friend.qualified
         ? ('refer.status_waiting'.tr, AppColors.streak, Icons.schedule_rounded)
-        : friend.rewardPaise > 0
+        : friend.reward > 0
         ? (
             'refer.status_rewarded'.trParams({
-              'amount': formatRupees(friend.rewardPaise),
+              'amount': formatRupees(friend.reward),
             }),
             AppColors.primary,
             Icons.check_circle_rounded,

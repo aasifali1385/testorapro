@@ -6,7 +6,7 @@ final List<Plan> demoPlans = [
   Plan(
     id: 'starter',
     name: 'Starter',
-    pricePaise: 4900,
+    price: 49,
     rewardPercent: 150,
     color: 0xFF1B8A5A,
     // Half price through 31 December 2026.
@@ -16,21 +16,21 @@ final List<Plan> demoPlans = [
   const Plan(
     id: 'silver',
     name: 'Silver',
-    pricePaise: 9900,
+    price: 99,
     rewardPercent: 200,
     color: 0xFF5B7083,
   ),
   const Plan(
     id: 'gold',
     name: 'Gold',
-    pricePaise: 19900,
+    price: 199,
     rewardPercent: 400,
     color: 0xFFB07A00,
   ),
   const Plan(
     id: 'platinum',
     name: 'Platinum',
-    pricePaise: 49900,
+    price: 499,
     rewardPercent: 800,
     color: 0xFF5B4B9A,
   ),

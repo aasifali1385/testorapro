@@ -103,19 +103,19 @@ void main() {
 
     test('the welcome bonus comes with the next goal, once', () async {
       await use('FRND22');
-      final before = repo.progress.balancePaise;
+      final before = repo.progress.balance;
       final earnedBefore = repo.progress.earnedInPeriod(now);
       await claimAGoal();
       final bonus = repo.progress.transactions.first;
       expect(bonus.kind, TransactionKind.referralBonus);
-      expect(bonus.amountPaise, Referrals.welcomeBonusPaise);
+      expect(bonus.amount, Referrals.welcomeBonus);
       expect(bonus.subtitle, WalletTransaction.referralWelcome);
       expect(r().welcomeBonusPaid, isTrue);
 
-      final goalReward = repo.progress.transactions[1].amountPaise;
+      final goalReward = repo.progress.transactions[1].amount;
       expect(
-        repo.progress.balancePaise,
-        before + goalReward + Referrals.welcomeBonusPaise,
+        repo.progress.balance,
+        before + goalReward + Referrals.welcomeBonus,
       );
       // Bonuses don't use up the plan's earning limit.
       expect(repo.progress.earnedInPeriod(now), earnedBefore + goalReward);
@@ -132,10 +132,10 @@ void main() {
       expect(friend.qualified, isFalse);
 
       final tx = await repo.demoFriendFinishesGoal(friend.id);
-      expect(tx!.amountPaise, Referrals.inviterRewardPaise);
+      expect(tx!.amount, Referrals.inviterReward);
       expect(tx.title, friend.name);
       expect(r().friends.single.qualified, isTrue);
-      expect(r().earnedPaise, Referrals.inviterRewardPaise);
+      expect(r().earned, Referrals.inviterReward);
       expect(
         await repo.demoFriendFinishesGoal(friend.id),
         isNull,
@@ -158,7 +158,7 @@ void main() {
       expect(r().rewardedIn(now), Referrals.monthlyRewardCap);
 
       now = DateTime(2027, 1, 2);
-      expect(r().rewardFor(now), Referrals.inviterRewardPaise);
+      expect(r().rewardFor(now), Referrals.inviterReward);
     });
 
     test('referrals survive a JSON round trip and a restart', () async {

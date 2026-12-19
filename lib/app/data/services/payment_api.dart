@@ -67,11 +67,11 @@ class PaymentFailure implements Exception {
 }
 
 abstract class PaymentApi {
-  /// Asks the server for the QR code to pay [amountPaise] for a plan. An
+  /// Asks the server for the QR code to pay [amount] for a plan. An
   /// order for the same plan and amount that is still open is given again.
   Future<PaymentOrder> createOrder({
     required String planId,
-    required int amountPaise,
+    required int amount,
   });
 
   /// Asks the server about the payment for [orderId]. Asking also makes the
@@ -121,9 +121,9 @@ class MojpayApi implements PaymentApi {
   @override
   Future<PaymentOrder> createOrder({
     required String planId,
-    required int amountPaise,
+    required int amount,
   }) async {
-    final key = '$planId:$amountPaise';
+    final key = '$planId:$amount';
     final open = _open;
     if (open != null &&
         _openFor == key &&
@@ -135,7 +135,7 @@ class MojpayApi implements PaymentApi {
       (headers) => _client.post(
         Uri.parse(url),
         headers: {...headers, 'Content-Type': 'application/json'},
-        body: jsonEncode({'amountPaise': amountPaise, 'productId': planId}),
+        body: jsonEncode({'amount': amount, 'productId': planId}),
       ),
     );
     final order = PaymentOrder.fromJson(json, _clock());

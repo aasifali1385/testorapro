@@ -29,8 +29,8 @@ class ReferController extends GetxController with WatchesProgress {
   int get rewardedThisMonth => referrals.rewardedIn(now);
   bool get canEnterCode => referrals.canEnterCode(now);
 
-  String get inviterReward => formatRupees(Referrals.inviterRewardPaise);
-  String get welcomeBonus => formatRupees(Referrals.welcomeBonusPaise);
+  String get inviterReward => formatRupees(Referrals.inviterReward);
+  String get welcomeBonus => formatRupees(Referrals.welcomeBonus);
 
   /// DEMO tools are only offered by the demo repository.
   DemoTaskRepository? get _demo => repository is DemoTaskRepository
@@ -113,10 +113,10 @@ class ReferController extends GetxController with WatchesProgress {
       }
       reward.value = Reward(
         title: 'refer.friend_reward_title'.tr,
-        amountPaise: tx.amountPaise,
+        amount: tx.amount,
         caption: 'refer.friend_reward_caption'.trParams({'name': friend.name}),
         note: 'reward.added'.trParams({
-          'balance': formatRupees(progress.value.balancePaise),
+          'balance': formatRupees(progress.value.balance),
         }),
       );
     } finally {

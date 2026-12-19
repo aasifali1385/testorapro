@@ -25,11 +25,11 @@ void main() {
       'ok': true,
       'orderId': orderId,
       'status': 'pending',
-      'amountPaise': 2450,
+      'amount': 25,
       'productId': 'starter',
       'secondsLeft': 180,
       'pollSeconds': 10,
-      'upi': 'upi://pay?pa=shop@paytm&am=24.50&cu=INR&tr=$orderId',
+      'upi': 'upi://pay?pa=shop@paytm&am=25.00&cu=INR&tr=$orderId',
     }),
     201,
   );
@@ -40,7 +40,7 @@ void main() {
   );
 
   Future<PaymentOrder> create(MojpayApi api) =>
-      api.createOrder(planId: 'starter', amountPaise: 2450);
+      api.createOrder(planId: 'starter', amount: 25);
 
   Matcher fails(PaymentFailureKind kind) =>
       throwsA(isA<PaymentFailure>().having((e) => e.kind, 'kind', kind));
@@ -58,10 +58,7 @@ void main() {
       expect(sent.method, 'POST');
       expect(sent.url.toString(), url);
       expect(sent.headers['Authorization'], 'Bearer token-1');
-      expect(jsonDecode(sent.body), {
-        'amountPaise': 2450,
-        'productId': 'starter',
-      });
+      expect(jsonDecode(sent.body), {'amount': 25, 'productId': 'starter'});
       expect(order.orderId, 'ORD261219ABCDEFGHJK');
       expect(order.upi, contains('tr=ORD261219ABCDEFGHJK'));
       expect(order.expiresAt, now.add(const Duration(seconds: 180)));
@@ -76,10 +73,10 @@ void main() {
     now = now.add(const Duration(seconds: 100));
     expect(await create(mojpay), same(first));
     // Another plan or amount is a different order.
-    await mojpay.createOrder(planId: 'silver', amountPaise: 9900);
+    await mojpay.createOrder(planId: 'silver', amount: 99);
     expect(posts, 2);
     now = now.add(const Duration(seconds: 170));
-    await mojpay.createOrder(planId: 'silver', amountPaise: 9900);
+    await mojpay.createOrder(planId: 'silver', amount: 99);
     expect(posts, 3);
   });
 

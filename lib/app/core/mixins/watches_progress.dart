@@ -21,8 +21,8 @@ mixin WatchesProgress on GetxController {
   Plan? get activePlan => repository.planById(membership?.planId);
 
   /// Task rewards so far in this plan month, and the most they can reach.
-  int get periodEarnedPaise => progress.value.earnedInPeriod(now);
-  int get periodLimitPaise => progress.value.limitFor(now);
+  int get periodEarned => progress.value.earnedInPeriod(now);
+  int get periodLimit => progress.value.limitFor(now);
 
   /// The plan whose launch offer is running, if any.
   Plan? get offerPlan =>

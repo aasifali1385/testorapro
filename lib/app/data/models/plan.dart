@@ -1,7 +1,7 @@
 import 'dart:math';
 
 /// A monthly plan. Task rewards are multiplied by [rewardPercent], and tasks
-/// can pay out at most [earnLimitPaise] (2x the price) while the plan runs.
+/// can pay out at most [earnLimit] (2x the price) while the plan runs.
 ///
 /// That limit is a maximum, never a promise: players are only paid for tasks
 /// they finish.
@@ -9,7 +9,7 @@ class Plan {
   const Plan({
     required this.id,
     required this.name,
-    required this.pricePaise,
+    required this.price,
     required this.rewardPercent,
     required this.color,
     this.offerPercent = 0,
@@ -20,7 +20,7 @@ class Plan {
   /// when a needed value is missing or wrong, so a bad entry is left out.
   static Plan? fromServer(String id, Map<String, dynamic> data) {
     final name = data['name'];
-    final price = _whole(data['pricePaise']);
+    final price = _whole(data['price']);
     final reward = _whole(data['rewardPercent']);
     if (name is! String || name.isEmpty) return null;
     if (price == null || price <= 0 || reward == null || reward <= 0) {
@@ -30,7 +30,7 @@ class Plan {
     return Plan(
       id: id,
       name: name,
-      pricePaise: price,
+      price: price,
       rewardPercent: reward,
       color: _color(data['color']) ?? 0xFF1B8A5A,
       offerPercent: offer > 0 && offer < 100 ? offer : 0,
@@ -44,7 +44,7 @@ class Plan {
   final String name;
 
   /// Price for one month.
-  final int pricePaise;
+  final int price;
 
   /// 100 is the normal task reward, 200 doubles it.
   final int rewardPercent;
@@ -58,7 +58,7 @@ class Plan {
   final DateTime? offerUntil;
 
   /// Always 2x the full price, with or without an offer.
-  int get earnLimitPaise => pricePaise * 2;
+  int get earnLimit => price * 2;
 
   /// The last day of the launch offer, for display.
   DateTime? get lastOfferDay =>
@@ -69,7 +69,7 @@ class Plan {
 
   /// What joining costs at [now].
   int priceOn(DateTime now) =>
-      hasOfferOn(now) ? pricePaise * (100 - offerPercent) ~/ 100 : pricePaise;
+      hasOfferOn(now) ? percentOf(price, 100 - offerPercent) : price;
 
   /// A plan joined at [start] lasts one month.
   DateTime endFor(DateTime start) => addMonth(start);
@@ -120,8 +120,8 @@ class Membership {
   const Membership({
     required this.planId,
     required this.rewardPercent,
-    required this.earnLimitPaise,
-    required this.paidPaise,
+    required this.earnLimit,
+    required this.paid,
     required this.startedAt,
     required this.endsAt,
     this.paymentRef,
@@ -131,8 +131,8 @@ class Membership {
       Membership(
         planId: plan.id,
         rewardPercent: plan.rewardPercent,
-        earnLimitPaise: plan.earnLimitPaise,
-        paidPaise: plan.priceOn(now),
+        earnLimit: plan.earnLimit,
+        paid: plan.priceOn(now),
         startedAt: now,
         endsAt: plan.endFor(now),
         paymentRef: paymentRef,
@@ -143,8 +143,8 @@ class Membership {
   static Membership? fromServer(Map<String, dynamic> data) {
     final planId = data['planId'];
     final reward = _whole(data['rewardPercent']);
-    final limit = _whole(data['earnLimitPaise']);
-    final paid = _whole(data['paidPaise']);
+    final limit = _whole(data['earnLimit']);
+    final paid = _whole(data['paid']);
     final startedAt = _time(data['startedAt']);
     final endsAt = _time(data['endsAt']);
     if (planId is! String ||
@@ -159,8 +159,8 @@ class Membership {
     return Membership(
       planId: planId,
       rewardPercent: reward,
-      earnLimitPaise: limit,
-      paidPaise: paid,
+      earnLimit: limit,
+      paid: paid,
       startedAt: startedAt,
       endsAt: endsAt,
       paymentRef: orderId is String ? orderId : null,
@@ -169,8 +169,8 @@ class Membership {
 
   final String planId;
   final int rewardPercent;
-  final int earnLimitPaise;
-  final int paidPaise;
+  final int earnLimit;
+  final int paid;
   final DateTime startedAt;
 
   /// The payment server's order ID for the payment.
@@ -188,8 +188,8 @@ class Membership {
   Map<String, dynamic> toJson() => {
     'planId': planId,
     'rewardPercent': rewardPercent,
-    'earnLimitPaise': earnLimitPaise,
-    'paidPaise': paidPaise,
+    'earnLimit': earnLimit,
+    'paid': paid,
     'startedAt': startedAt.toIso8601String(),
     'paymentRef': paymentRef,
     'endsAt': endsAt.toIso8601String(),
@@ -198,10 +198,14 @@ class Membership {
   factory Membership.fromJson(Map<String, dynamic> json) => Membership(
     planId: json['planId'] as String,
     rewardPercent: json['rewardPercent'] as int,
-    earnLimitPaise: json['earnLimitPaise'] as int,
-    paidPaise: json['paidPaise'] as int,
+    earnLimit: json['earnLimit'] as int,
+    paid: json['paid'] as int,
     startedAt: DateTime.parse(json['startedAt'] as String),
     endsAt: DateTime.parse(json['endsAt'] as String),
     paymentRef: json['paymentRef'] as String?,
   );
 }
+
+/// [percent]% of [rupees], to the nearest whole rupee (halves go up):
+/// 50% of ₹49 is ₹25. The payment server rounds the same way.
+int percentOf(int rupees, int percent) => (rupees * percent + 50) ~/ 100;

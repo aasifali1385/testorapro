@@ -1,15 +1,15 @@
 enum TransactionKind { goalReward, dailyBonus, withdrawal, referralBonus }
 
-/// One wallet entry. Positive [amountPaise] adds money, negative takes it out.
+/// One wallet entry. Positive [amount] adds money, negative takes it out.
 class WalletTransaction {
   const WalletTransaction({
     required this.id,
     required this.kind,
-    required this.amountPaise,
+    required this.amount,
     required this.createdAt,
     this.title = '',
     this.subtitle = '',
-    this.balanceAfterPaise,
+    this.balanceAfter,
   });
 
   final String id;
@@ -26,20 +26,20 @@ class WalletTransaction {
 
   static const referralFriend = 'friend';
   static const referralWelcome = 'welcome';
-  final int amountPaise;
+  final int amount;
   final DateTime createdAt;
-  final int? balanceAfterPaise;
+  final int? balanceAfter;
 
-  bool get isCredit => amountPaise >= 0;
+  bool get isCredit => amount >= 0;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'kind': kind.name,
     'title': title,
     'subtitle': subtitle,
-    'amountPaise': amountPaise,
+    'amount': amount,
     'createdAt': createdAt.toIso8601String(),
-    'balanceAfterPaise': balanceAfterPaise,
+    'balanceAfter': balanceAfter,
   };
 
   factory WalletTransaction.fromJson(Map<String, dynamic> json) {
@@ -48,9 +48,9 @@ class WalletTransaction {
       kind: TransactionKind.values.byName(json['kind'] as String),
       title: json['title'] as String? ?? '',
       subtitle: json['subtitle'] as String? ?? '',
-      amountPaise: json['amountPaise'] as int,
+      amount: json['amount'] as int,
       createdAt: DateTime.parse(json['createdAt'] as String),
-      balanceAfterPaise: json['balanceAfterPaise'] as int?,
+      balanceAfter: json['balanceAfter'] as int?,
     );
   }
 }

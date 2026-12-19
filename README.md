@@ -30,7 +30,7 @@ saved on the device, so the whole flow can be tried without a server.
   | Plan     | Price                                  | Task rewards | Earn up to |
   | -------- | -------------------------------------- | ------------ | ---------- |
   | No plan  | –                                      | 1x           | ₹50        |
-  | Starter  | ₹24.50 until 31 Dec 2026 (50% off ₹49) | 1.5x         | ₹98        |
+  | Starter  | ₹25 until 31 Dec 2026 (50% off ₹49)    | 1.5x         | ₹98        |
   | Silver   | ₹99/month                              | 2x           | ₹198       |
   | Gold     | ₹199/month                             | 4x           | ₹398       |
   | Platinum | ₹499/month                             | 8x           | ₹998       |
@@ -56,7 +56,7 @@ Buying a plan opens a payment page that shows only a QR code. The server is
 `https://bnx-trading-py.vercel.app/api/mojpay`, change it with
 `--dart-define=PAYMENT_API=...`):
 
-- The app POSTs `{"amountPaise": 2450, "productId": "starter"}` with the
+- The app POSTs `{"amount": 25, "productId": "starter"}` with the
   player's Firebase ID token and draws the `upi` link from the reply as a QR
   code. The QR code is valid for 3 minutes.
 - It listens to the order in Firestore (`orders/{orderId}`): `paid` starts the
@@ -65,11 +65,12 @@ Buying a plan opens a payment page that shows only a QR code. The server is
   Firestore rules must let a signed-in user read their own orders.
 - Going back asks "Cancel transaction" or "Wait". Cancel POSTs
   `{"cancelOrderId": "ORD..."}`. Coming back to the app checks at once.
-- Plans are in Firestore. `plans/{planId}` holds name, `pricePaise`,
+- Plans are in Firestore. `plans/{planId}` holds name, `price`,
   `rewardPercent`, `color`, `offerPercent`, `offerUntil` and `active`; the app
   loads them at start (the built-in plans are the fallback) and the server
-  takes the price from there. Add the four plans once with
-  `python server/setup_plans.py`.
+  takes the price from there.
+- Every amount is in whole rupees, in the app, the server and the database.
+  A percentage that lands on half a rupee goes up (50% of ₹49 is ₹25).
 - When a plan's order is paid, the server saves `memberships/{userId}` and the
   app takes the plan from there, so it survives a reinstall.
 - Firestore rules: anyone may read `plans`; a signed-in user may read their

@@ -73,7 +73,7 @@ class LeavePaymentDialog extends StatelessWidget {
                     Expanded(
                       child: _Fact(
                         label: 'pay.amount'.tr,
-                        value: formatRupees(controller.amountPaise),
+                        value: formatRupees(controller.amount),
                       ),
                     ),
                     Container(width: 1, height: 34, color: AppColors.border),

@@ -35,7 +35,7 @@ class PlanSync {
         for (final entry in documents.entries)
           if (entry.value['active'] != false)
             ?Plan.fromServer(entry.key, entry.value),
-      ]..sort((a, b) => a.pricePaise.compareTo(b.pricePaise));
+      ]..sort((a, b) => a.price.compareTo(b.price));
       if (plans.isNotEmpty) repository.setPlans(plans);
     } catch (e) {
       debugPrint('Loading the plans failed, using the built-in ones: $e');

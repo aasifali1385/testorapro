@@ -23,8 +23,8 @@ class WalletController extends GetxController with WatchesProgress {
 
   PlayerProgress get _p => progress.value;
 
-  int get balancePaise => _p.balancePaise;
-  int get earnedTodayPaise => _p.earnedOn(now);
+  int get balance => _p.balance;
+  int get earnedToday => _p.earnedOn(now);
   int get goalsDoneToday => _p.goalsDoneOn(now);
   bool get canWithdraw => _p.canWithdraw;
 
@@ -50,14 +50,14 @@ class WalletController extends GetxController with WatchesProgress {
       syncProgress();
       reward.value = Reward(
         title: 'withdraw.success_title'.tr,
-        amountPaise: -tx.amountPaise,
+        amount: -tx.amount,
         payout: true,
         caption: 'withdraw.success_body'.trParams({
-          'amount': formatRupees(-tx.amountPaise, alwaysShowPaise: true),
+          'amount': formatRupees(-tx.amount),
           'upi': upiId.trim(),
         }),
         note: 'reward.balance_left'.trParams({
-          'balance': formatRupees(_p.balancePaise),
+          'balance': formatRupees(_p.balance),
         }),
       );
       return true;

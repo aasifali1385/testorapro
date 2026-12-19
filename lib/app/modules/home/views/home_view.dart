@@ -64,8 +64,8 @@ class HomeView extends GetView<HomeController> {
                 const SizedBox(height: 16),
                 staggered(
                   _WalletCard(
-                    balancePaise: controller.balancePaise,
-                    earnedTodayPaise: controller.earnedTodayPaise,
+                    balance: controller.balance,
+                    earnedToday: controller.earnedToday,
                     goalsToday: controller.goalsDoneToday,
                     onTap: controller.openWallet,
                   ),
@@ -75,8 +75,8 @@ class HomeView extends GetView<HomeController> {
                   PlanStatusCard(
                     plan: controller.activePlan,
                     membership: controller.membership,
-                    earnedPaise: controller.periodEarnedPaise,
-                    limitPaise: controller.periodLimitPaise,
+                    earned: controller.periodEarned,
+                    limit: controller.periodLimit,
                     offer: controller.offerPlan,
                     onTap: controller.openPlans,
                   ),
@@ -145,8 +145,8 @@ class HomeView extends GetView<HomeController> {
       child: _GameCard(
         game: game,
         done: controller.goalsDone(game),
-        earnedPaise: controller.earnedFrom(game),
-        totalPaise: controller.totalFor(game),
+        earned: controller.earnedFrom(game),
+        total: controller.totalFor(game),
         readyToClaim: controller.readyToClaim(game),
         todayGoal: controller.todayGoal(game),
         heroTag: 'list-${game.id}',
@@ -214,14 +214,14 @@ class _StreakChip extends StatelessWidget {
 
 class _WalletCard extends StatelessWidget {
   const _WalletCard({
-    required this.balancePaise,
-    required this.earnedTodayPaise,
+    required this.balance,
+    required this.earnedToday,
     required this.goalsToday,
     required this.onTap,
   });
 
-  final int balancePaise;
-  final int earnedTodayPaise;
+  final int balance;
+  final int earnedToday;
   final int goalsToday;
   final VoidCallback onTap;
 
@@ -282,7 +282,7 @@ class _WalletCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   AnimatedMoney(
-                    paise: balancePaise,
+                    rupees: balance,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 36,
@@ -295,17 +295,14 @@ class _WalletCard extends StatelessWidget {
                       'home.today_line',
                       goalsToday,
                       {
-                        'amount': formatRupees(
-                          earnedTodayPaise,
-                          alwaysShowPaise: true,
-                        ),
+                        'amount': formatRupees(earnedToday),
                         'count': '$goalsToday',
                       },
                     ),
                     style: const TextStyle(color: Colors.white),
                   ),
                   const SizedBox(height: 14),
-                  WithdrawMeter(balancePaise: balancePaise),
+                  WithdrawMeter(balance: balance),
                 ],
               ),
             ),
@@ -522,7 +519,7 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
           padding: const EdgeInsets.only(right: 12),
           child: _FeaturedCard(
             game: games[i],
-            totalPaise: widget.totalFor(games[i]),
+            total: widget.totalFor(games[i]),
             onTap: () => widget.onOpen(games[i]),
           ),
         ),
@@ -534,12 +531,12 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
 class _FeaturedCard extends StatelessWidget {
   const _FeaturedCard({
     required this.game,
-    required this.totalPaise,
+    required this.total,
     required this.onTap,
   });
 
   final GameOffer game;
-  final int totalPaise;
+  final int total;
   final VoidCallback onTap;
 
   @override
@@ -608,7 +605,7 @@ class _FeaturedCard extends StatelessWidget {
                             const SizedBox(height: 8),
                             Text(
                               'home.earn_up_to'.trParams({
-                                'amount': formatRupees(totalPaise),
+                                'amount': formatRupees(total),
                               }),
                               style: const TextStyle(
                                 color: AppColors.accent,
@@ -700,8 +697,8 @@ class _GameCard extends StatelessWidget {
   const _GameCard({
     required this.game,
     required this.done,
-    required this.earnedPaise,
-    required this.totalPaise,
+    required this.earned,
+    required this.total,
     required this.readyToClaim,
     required this.todayGoal,
     required this.heroTag,
@@ -710,8 +707,8 @@ class _GameCard extends StatelessWidget {
 
   final GameOffer game;
   final int done;
-  final int earnedPaise;
-  final int totalPaise;
+  final int earned;
+  final int total;
   final int readyToClaim;
 
   /// Null when today's goal is already done (or the game is finished).
@@ -724,7 +721,7 @@ class _GameCard extends StatelessWidget {
     final total = game.rewardGoalCount;
     final started = done > 0 || readyToClaim > 0;
     final finished = total > 0 && done == total;
-    final reward = formatRupees(totalPaise);
+    final reward = formatRupees(total);
     final tag = game.tag;
 
     return Pressable(
@@ -786,7 +783,7 @@ class _GameCard extends StatelessWidget {
                           'home.progress_line'.trParams({
                             'done': '$done',
                             'total': '$total',
-                            'earned': formatRupees(earnedPaise),
+                            'earned': formatRupees(earned),
                             'reward': reward,
                           }),
                           style: const TextStyle(fontSize: 12),

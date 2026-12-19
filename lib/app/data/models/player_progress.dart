@@ -12,7 +12,7 @@ class GoalProgress {
     this.value = 0,
     this.claimed = false,
     this.claimedAt,
-    this.paidPaise,
+    this.paid,
   });
 
   final bool started;
@@ -24,21 +24,21 @@ class GoalProgress {
 
   /// What the claim paid. It depends on the plan at the time, so it can differ
   /// from the goal's normal reward.
-  final int? paidPaise;
+  final int? paid;
 
   GoalProgress copyWith({
     bool? started,
     int? value,
     bool? claimed,
     DateTime? claimedAt,
-    int? paidPaise,
+    int? paid,
   }) {
     return GoalProgress(
       started: started ?? this.started,
       value: value ?? this.value,
       claimed: claimed ?? this.claimed,
       claimedAt: claimedAt ?? this.claimedAt,
-      paidPaise: paidPaise ?? this.paidPaise,
+      paid: paid ?? this.paid,
     );
   }
 
@@ -47,7 +47,7 @@ class GoalProgress {
     'value': value,
     'claimed': claimed,
     'claimedAt': claimedAt?.toIso8601String(),
-    'paidPaise': paidPaise,
+    'paid': paid,
   };
 
   factory GoalProgress.fromJson(Map<String, dynamic> json) {
@@ -57,7 +57,7 @@ class GoalProgress {
       value: json['value'] as int? ?? 0,
       claimed: json['claimed'] as bool? ?? false,
       claimedAt: claimedAt == null ? null : DateTime.parse(claimedAt),
-      paidPaise: json['paidPaise'] as int?,
+      paid: json['paid'] as int?,
     );
   }
 }
@@ -94,13 +94,13 @@ class PlayerProgress {
   final Referrals referrals;
 
   /// Most that tasks can pay per calendar month without a plan.
-  static const noPlanLimitPaise = 5000;
+  static const noPlanLimit = 50;
 
-  /// Daily check-in rewards in paise, for days 1 to 7 of a cycle.
-  static const checkInRewards = [50, 50, 100, 100, 150, 150, 300];
+  /// Daily check-in rewards in rupees, for days 1 to 7 of a cycle.
+  static const checkInRewards = [1, 1, 1, 1, 2, 2, 3];
 
   /// Smallest balance that can be withdrawn.
-  static const minWithdrawPaise = 3000;
+  static const minWithdraw = 30;
 
   static String keyOf(GameOffer game, GameGoal goal) => '${game.id}/${goal.id}';
 
@@ -149,7 +149,7 @@ class PlayerProgress {
 
   int earnedFrom(GameOffer game) => game.rewardGoals
       .where((g) => goal(game, g).claimed)
-      .fold(0, (sum, g) => sum + (goal(game, g).paidPaise ?? g.rewardPaise));
+      .fold(0, (sum, g) => sum + (goal(game, g).paid ?? g.reward));
 
   /// What every goal in [game] adds up to: the amount already paid for claimed
   /// goals, and today's plan rate for the rest.
@@ -192,20 +192,19 @@ class PlayerProgress {
   /// move up. Joining starts a new month and a new earning limit.
   bool canJoin(Plan plan, DateTime now) {
     final active = activePlan(now);
-    return active == null || plan.earnLimitPaise > active.earnLimitPaise;
+    return active == null || plan.earnLimit > active.earnLimit;
   }
 
   /// What [g] pays on the player's plan, before the earning limit.
   int rewardFor(GameGoal g, DateTime now) =>
-      g.rewardPaise * (activePlan(now)?.rewardPercent ?? 100) ~/ 100;
+      percentOf(g.reward, activePlan(now)?.rewardPercent ?? 100);
 
   /// What claiming [g] pays right now: never more than the limit allows.
   int payoutFor(GameGoal g, DateTime now) =>
       min(rewardFor(g, now), limitLeft(now));
 
   /// Most that tasks can pay in the current period.
-  int limitFor(DateTime now) =>
-      activePlan(now)?.earnLimitPaise ?? noPlanLimitPaise;
+  int limitFor(DateTime now) => activePlan(now)?.earnLimit ?? noPlanLimit;
 
   /// Task rewards paid since the period began. Check-in bonuses are extra and
   /// don't count.
@@ -214,7 +213,7 @@ class PlayerProgress {
     return transactions
         .where((t) => t.kind == TransactionKind.goalReward)
         .where((t) => !t.createdAt.isBefore(start))
-        .fold(0, (sum, t) => sum + t.amountPaise);
+        .fold(0, (sum, t) => sum + t.amount);
   }
 
   int limitLeft(DateTime now) => max(0, limitFor(now) - earnedInPeriod(now));
@@ -236,24 +235,21 @@ class PlayerProgress {
 
   // ---- Wallet ----
 
-  int get balancePaise => transactions.fold(0, (sum, t) => sum + t.amountPaise);
+  int get balance => transactions.fold(0, (sum, t) => sum + t.amount);
 
-  int get totalEarnedPaise => transactions
-      .where((t) => t.isCredit)
-      .fold(0, (sum, t) => sum + t.amountPaise);
+  int get totalEarned =>
+      transactions.where((t) => t.isCredit).fold(0, (sum, t) => sum + t.amount);
 
   int get goalsCompleted =>
       transactions.where((t) => t.kind == TransactionKind.goalReward).length;
 
-  bool get canWithdraw => balancePaise >= minWithdrawPaise;
+  bool get canWithdraw => balance >= minWithdraw;
 
   Iterable<WalletTransaction> _on(DateTime day) =>
       transactions.where((t) => _sameDay(t.createdAt, day));
 
   int earnedOn(DateTime day) =>
-      _on(day)
-          .where((t) => t.isCredit)
-          .fold(0, (sum, t) => sum + t.amountPaise);
+      _on(day).where((t) => t.isCredit).fold(0, (sum, t) => sum + t.amount);
 
   int goalsDoneOn(DateTime day) =>
       _on(day).where((t) => t.kind == TransactionKind.goalReward).length;
@@ -265,9 +261,9 @@ class PlayerProgress {
       kind: transaction.kind,
       title: transaction.title,
       subtitle: transaction.subtitle,
-      amountPaise: transaction.amountPaise,
+      amount: transaction.amount,
       createdAt: transaction.createdAt,
-      balanceAfterPaise: balancePaise + transaction.amountPaise,
+      balanceAfter: balance + transaction.amount,
     );
     return _copy(transactions: [entry, ...transactions]);
   }

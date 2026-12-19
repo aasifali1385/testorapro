@@ -1,17 +1,8 @@
-// Money is stored as whole paise (int) everywhere except plan prices, which
-// are whole rupees. This avoids floating-point rounding in balances.
+// Money is whole rupees (int) everywhere: prices, rewards and balances.
 
-/// "₹0", "₹2.50", "₹1,25,000". With [alwaysShowPaise], "₹0.00", "₹12.00".
-String formatRupees(int paise, {bool alwaysShowPaise = false}) {
-  final negative = paise < 0;
-  final abs = paise.abs();
-  final rupees = _indianGrouping(abs ~/ 100);
-  final rest = abs % 100;
-  final decimals = (rest != 0 || alwaysShowPaise)
-      ? '.${rest.toString().padLeft(2, '0')}'
-      : '';
-  return '${negative ? '-' : ''}₹$rupees$decimals';
-}
+/// "₹0", "₹25", "-₹30", "₹1,25,000".
+String formatRupees(int rupees) =>
+    '${rupees < 0 ? '-' : ''}₹${_indianGrouping(rupees.abs())}';
 
 /// 1234567 → "12,34,567".
 String _indianGrouping(int value) {

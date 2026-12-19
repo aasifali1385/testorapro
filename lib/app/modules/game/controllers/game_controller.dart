@@ -31,15 +31,13 @@ class GameController extends GetxController with WatchesProgress {
   bool get isInstalled => _p.isInstalled(game);
   GoalStatus statusOf(GameGoal goal) => _p.statusOf(game, goal, now);
   int progressOf(GameGoal goal) => _p.progressOf(game, goal);
-  int get earnedPaise => _p.earnedFrom(game);
-  int get totalPaise => _p.totalFor(game, now);
+  int get earned => _p.earnedFrom(game);
+  int get totalReward => _p.totalFor(game, now);
 
   /// What a claimed goal paid, or what it is worth on the player's plan.
   int paidOrReward(GameGoal goal) {
     final p = _p.goal(game, goal);
-    return p.claimed
-        ? p.paidPaise ?? goal.rewardPaise
-        : _p.rewardFor(goal, now);
+    return p.claimed ? p.paid ?? goal.reward : _p.rewardFor(goal, now);
   }
 
   /// What claiming pays now: less than the reward when the plan's earning
@@ -94,14 +92,14 @@ class GameController extends GetxController with WatchesProgress {
     syncProgress();
     final gotWelcomeBonus =
         hadWelcomeBonus && !_p.referrals.awaitingWelcomeBonus;
-    final balance = formatRupees(_p.balancePaise);
+    final balance = formatRupees(_p.balance);
     reward.value = Reward(
       title: 'reward.collected'.tr,
-      amountPaise: tx.amountPaise,
+      amount: tx.amount,
       caption: '${goal.title} · ${game.name}',
       note: gotWelcomeBonus
           ? 'reward.welcome_too'.trParams({
-              'bonus': formatRupees(Referrals.welcomeBonusPaise),
+              'bonus': formatRupees(Referrals.welcomeBonus),
               'balance': balance,
             })
           : 'reward.added'.trParams({'balance': balance}),

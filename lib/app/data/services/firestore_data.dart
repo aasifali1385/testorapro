@@ -47,8 +47,8 @@ abstract final class FirestoreData {
         'kind': t.kind.name,
         'title': t.title,
         'subtitle': t.subtitle,
-        'amountPaise': t.amountPaise,
-        'balanceAfterPaise': t.balanceAfterPaise,
+        'amount': t.amount,
+        'balanceAfter': t.balanceAfter,
         'createdAt': Timestamp.fromDate(t.createdAt),
       });
     }

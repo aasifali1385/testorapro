@@ -79,8 +79,8 @@ class ProfileView extends GetView<ProfileController> {
             () => PlanStatusCard(
               plan: controller.activePlan,
               membership: controller.membership,
-              earnedPaise: controller.periodEarnedPaise,
-              limitPaise: controller.periodLimitPaise,
+              earned: controller.periodEarned,
+              limit: controller.periodLimit,
               offer: controller.offerPlan,
               onTap: controller.openPlans,
             ),
@@ -101,8 +101,7 @@ class ProfileView extends GetView<ProfileController> {
                           color: AppColors.primary,
                           label: 'profile.total_earned'.tr,
                           value: AnimatedMoney(
-                            paise: controller.totalEarnedPaise,
-                            alwaysShowPaise: false,
+                            rupees: controller.totalEarned,
                             style: _Stat.valueStyle,
                           ),
                         ),

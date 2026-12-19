@@ -29,7 +29,7 @@ The app never tells this file that something is paid. An order becomes "paid"
 only when a mail from Paytm, verified by Gmail, names that order ID and the
 same amount.
 
-The plans themselves are added with setup_plans.py, on your own PC.
+The plans themselves are entries you add in Firestore (plans/{planId}).
 
 On your own PC (uses the real Gmail account and the real Firestore):
     python mojpay.py sweep
@@ -83,8 +83,8 @@ SWEEP_KEY = ""
 FIREBASE_KEY_FILE = ""
 
 # A plan's price must be inside this range.
-MIN_AMOUNT_PAISE = 100          # Rs 1
-MAX_AMOUNT_PAISE = 10_000_000   # Rs 1,00,000
+MIN_AMOUNT = 1                  # Rs 1
+MAX_AMOUNT = 100_000            # Rs 1,00,000
 
 ORDER_TTL_SECONDS = 180         # how long the QR is valid
 EXPIRE_GRACE_SECONDS = 20       # extra wait for the mail before "expired"
@@ -170,32 +170,36 @@ class Mail:
 def parse_payment(subject: str, body: str):
     """
     None if this is not a "payment received" mail. Otherwise a dict with
-    amountPaise and orderId, either of which can be None if not found.
+    amount (in rupees) and orderId, either of which can be None if not found.
     """
     in_subject = SUBJECT_AMOUNT.search(subject)
     in_body = BODY_AMOUNT.search(body)
     if not in_subject and not in_body:
         return None
-    subject_paise = rupees_to_paise(in_subject.group(1)) if in_subject else None
-    body_paise = rupees_to_paise(in_body.group(1)) if in_body else None
+    subject_amount = rupees(in_subject.group(1)) if in_subject else None
+    body_amount = rupees(in_body.group(1)) if in_body else None
     order = ORDER_ID.search(body)
     payer = PAYER.search(body)
     return {
-        # The subject always shows the paise ("Rs. 2.00"), so it is preferred.
-        "amountPaise": subject_paise if subject_paise is not None else body_paise,
-        "subjectAmountPaise": subject_paise,
-        "bodyAmountPaise": body_paise,
+        # The subject always shows the full amount ("Rs. 2.00"), so it is preferred.
+        "amount": subject_amount if subject_amount is not None else body_amount,
+        "subjectAmount": subject_amount,
+        "bodyAmount": body_amount,
         "orderId": order.group(1) if order else None,
         "payer": re.sub(r"\s+", " ", payer.group(1)).strip() if payer else None,
     }
 
 
-def rupees_to_paise(text: str):
-    """'1,499.07' -> 149907"""
+def rupees(text: str):
+    """
+    The amount in rupees: '1,499.00' -> 1499. All our prices are whole rupees,
+    so an amount with a fraction ('1,499.07' -> 1499.07) never matches an order.
+    """
     m = re.fullmatch(r"(\d+)(?:\.(\d{1,2}))?", text.replace(",", "").strip())
     if not m:
         return None
-    return int(m.group(1)) * 100 + int((m.group(2) or "0").ljust(2, "0"))
+    fraction = int((m.group(2) or "0").ljust(2, "0"))
+    return int(m.group(1)) if fraction == 0 else int(m.group(1)) + fraction / 100
 
 
 def dkim_passes(auth_results, domain: str) -> bool:
@@ -369,16 +373,18 @@ def _read_fetch_response(data: list, validity: int) -> list:
 # ---------------------------------------------------------------------------
 # Firestore
 #
-#   orders/{orderId}     userId, status (pending | paid | expired | cancelled), amountPaise,
+#   Every amount is in whole rupees.
+#
+#   orders/{orderId}     userId, status (pending | paid | expired | cancelled), amount,
 #                        productId, createdAt, expiresAt,
-#                        then paidAt, paidAmountPaise, paymentId, paidLate
-#                        and for a plan: plan {planId, rewardPercent, earnLimitPaise}
-#   plans/{planId}       name, pricePaise, rewardPercent, color, offerPercent,
-#                        offerUntil, active (added by setup_plans.py)
+#                        then paidAt, paidAmount, paymentId, paidLate
+#                        and for a plan: plan {planId, rewardPercent, earnLimit}
+#   plans/{planId}       name, price, rewardPercent, color, offerPercent,
+#                        offerUntil, active
 #   memberships/{userId} the plan the user bought last: planId, rewardPercent,
-#                        earnLimitPaise, paidPaise, startedAt, endsAt, orderId
+#                        earnLimit, paid, startedAt, endsAt, orderId
 #   payments/gmail_{id}  one per Paytm payment mail: status (matched |
-#                        unmatched | rejected), reason, orderId, amountPaise, ...
+#                        unmatched | rejected), reason, orderId, amount, ...
 #   system/paytmMail     which mails are done, and when Gmail was last checked
 # ---------------------------------------------------------------------------
 class Store:
@@ -529,11 +535,11 @@ class Store:
         """
         payment_id = "gmail_" + mail.gmail_id
         pay_ref = self.db.collection(PAYMENTS).document(payment_id)
-        amount = parsed.get("amountPaise")
+        amount = parsed.get("amount")
         named = parsed.get("orderId")
         order_id = (named or "").upper()
         base = {
-            "amountPaise": amount,
+            "amount": amount,
             "orderIdInMail": named,
             "payer": parsed.get("payer"),
             "subject": mail.subject[:200],
@@ -558,7 +564,7 @@ class Store:
                     reason = "unknown_order"
                 elif amount is None:
                     reason = "amount_not_found"
-                elif order.get("amountPaise") != amount:
+                elif order.get("amount") != amount:
                     reason = "amount_mismatch"
                 elif order.get("status") == "paid":
                     reason = "order_already_paid"
@@ -570,7 +576,7 @@ class Store:
                     tx.update(order_ref, {
                         "status": "paid",
                         "paidAt": mail.received,
-                        "paidAmountPaise": amount,
+                        "paidAmount": amount,
                         "paymentId": payment_id,
                         "paidLate": order.get("status") != "pending",
                         "statusBeforePaid": order.get("status"),
@@ -580,7 +586,7 @@ class Store:
                         # The plan starts with the payment, in the same step.
                         tx.set(self.db.collection(MEMBERSHIPS).document(order["userId"]), {
                             **plan,
-                            "paidPaise": amount,
+                            "paid": amount,
                             "startedAt": mail.received,
                             "endsAt": add_month(mail.received),
                             "orderId": order_id,
@@ -709,20 +715,20 @@ def create_order(store, user_id: str, request: dict, now: datetime) -> dict:
         raise Problem(400, "plan_not_available", "This plan is not sold now.")
     # The price is ours, whatever the app sent.
     amount = plan_price(plan, now)
-    if amount is None or not MIN_AMOUNT_PAISE <= amount <= MAX_AMOUNT_PAISE:
-        raise Problem(503, "not_configured", f"Plan {plan_id} has no valid pricePaise.")
+    if amount is None or not MIN_AMOUNT <= amount <= MAX_AMOUNT:
+        raise Problem(503, "not_configured", f"Plan {plan_id} has no valid price.")
 
     if store.open_orders(user_id, now) >= MAX_PENDING_PER_USER:
         raise Problem(429, "too_many_open_orders",
                       "Finish or wait out the open payments before starting another.")
 
     expires = now + timedelta(seconds=ORDER_TTL_SECONDS)
-    order = {"userId": user_id, "status": "pending", "amountPaise": amount,
+    order = {"userId": user_id, "status": "pending", "amount": amount,
              "productId": plan_id, "createdAt": now, "expiresAt": expires,
              # The terms as sold, so later changes to the plan don't touch this order.
              "plan": {"planId": plan_id,
                       "rewardPercent": _whole(plan.get("rewardPercent")) or 100,
-                      "earnLimitPaise": _whole(plan.get("pricePaise")) * 2}}
+                      "earnLimit": _whole(plan.get("price")) * 2}}
     for _ in range(5):
         order_id = new_order_id(now)
         if store.create_order(order_id, order):
@@ -758,14 +764,17 @@ def _when(value):
 
 
 def plan_price(plan: dict, now: datetime):
-    """What the plan costs now, in paise: the full price, or less during its offer."""
-    price = _whole(plan.get("pricePaise"))
+    """
+    What the plan costs now, in whole rupees: the full price, or less during
+    its offer. Half a rupee goes up (50% of 49 is 25), as in the app.
+    """
+    price = _whole(plan.get("price"))
     if price is None:
         return None
     percent = _whole(plan.get("offerPercent")) or 0
     until = _when(plan.get("offerUntil"))
     if 0 < percent < 100 and until is not None and now < until:
-        return price * (100 - percent) // 100
+        return (price * (100 - percent) + 50) // 100
     return price
 
 
@@ -821,7 +830,7 @@ def describe(order: dict, now: datetime) -> dict:
     expires = order.get("expiresAt")
     out = {
         "status": order.get("status"),
-        "amountPaise": order.get("amountPaise"),
+        "amount": order.get("amount"),
         "productId": order.get("productId"),
         "expiresAt": _iso(expires),
         "secondsLeft": max(0, int((expires - now).total_seconds())) if expires else 0,
@@ -829,7 +838,7 @@ def describe(order: dict, now: datetime) -> dict:
     }
     if order.get("status") == "paid":
         out["paidAt"] = _iso(order.get("paidAt"))
-        out["paidAmountPaise"] = order.get("paidAmountPaise")
+        out["paidAmount"] = order.get("paidAmount")
     return out
 
 
@@ -843,9 +852,9 @@ def new_order_id(now: datetime) -> str:
     return "ORD" + now.strftime("%y%m%d") + "".join(secrets.choice(letters) for _ in range(10))
 
 
-def upi_link(amount_paise: int, order_id: str) -> str:
+def upi_link(rupees_due: int, order_id: str) -> str:
     """The shop's QR text with this order's amount and ID added."""
-    amount = f"{amount_paise // 100}.{amount_paise % 100:02d}"
+    amount = f"{rupees_due}.00"
     # Keep the QR's own fields exactly as they are; only the amount, currency
     # and order ID are ours.
     start, _, fields = setting("UPI_QR_BASE").partition("?")
@@ -948,6 +957,13 @@ def _load_env_file(path: str) -> None:
             if line and not line.startswith("#") and "=" in line:
                 name, value = line.split("=", 1)
                 os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+
+
+def load_env() -> None:
+    """Reads the .env file next to this file, then the one in the folder above."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    _load_env_file(os.path.join(here, ".env"))
+    _load_env_file(os.path.join(here, "..", ".env"))
 
 
 def main() -> None:

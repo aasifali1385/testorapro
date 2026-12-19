@@ -22,15 +22,15 @@ class FakePaymentApi implements PaymentApi {
   @override
   Future<PaymentOrder> createOrder({
     required String planId,
-    required int amountPaise,
+    required int amount,
   }) async {
     final fail = failWith;
     if (fail != null) throw PaymentFailure(fail);
-    orders.add({'planId': planId, 'amountPaise': amountPaise});
+    orders.add({'planId': planId, 'amount': amount});
     return PaymentOrder(
       orderId: 'ORD${orders.length}',
       upi:
-          'upi://pay?pa=shop@bank&pn=Test%20Shop&am=${amountPaise / 100}&tr=ORD${orders.length}',
+          'upi://pay?pa=shop@bank&pn=Test%20Shop&am=${amount / 100}&tr=ORD${orders.length}',
       expiresAt: DateTime.now().add(const Duration(minutes: 3)),
     );
   }
@@ -122,7 +122,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('50% OFF'), findsOneWidget);
-    expect(find.text('₹24.50'), findsOneWidget);
+    expect(find.text('₹25'), findsOneWidget);
     expect(find.text('Earn up to ₹98 a month'), findsOneWidget);
 
     // The payment page shows the QR code and everything needed to pay.
@@ -134,19 +134,19 @@ void main() {
     expect(find.text('12 Jan 2027'), findsOneWidget);
     expect(find.text('Most you can earn from tasks'), findsOneWidget);
     expect(find.text('Checkout'), findsNothing);
-    await tester.tap(find.text('Continue to pay ₹24.50'));
+    await tester.tap(find.text('Continue to pay ₹25'));
     await settle(tester);
     // The payment page shows only the QR code the server sent.
     expect(find.text('Checkout'), findsOneWidget);
     expect(find.text('Most you can earn from tasks'), findsNothing);
     expect(find.text('Starter tester plan, 1 month'), findsOneWidget);
-    expect(find.text('₹24.50'), findsOneWidget);
+    expect(find.text('₹25'), findsOneWidget);
     expect(find.text('ORD1'), findsOneWidget);
     expect(find.text('Test Shop'), findsOneWidget);
     expect(find.textContaining('QR code expires in 2:5'), findsOneWidget);
     expect(find.text('Pay with a UPI app'), findsOneWidget);
     expect(find.text('Waiting for your payment'), findsOneWidget);
-    expect(api.orders.single, {'planId': 'starter', 'amountPaise': 2450});
+    expect(api.orders.single, {'planId': 'starter', 'amount': 25});
     final qr = tester.widget<QrImageView>(find.byType(QrImageView));
     expect(qr.semanticsLabel, 'Scan and pay');
 
@@ -172,7 +172,7 @@ void main() {
     expect(find.text('Starter tester'), findsOneWidget);
     expect(find.text('Active until 12 Jan 2027'), findsOneWidget);
     expect(find.text('Your plan'), findsOneWidget);
-    expect(repo.progress.membership!.paidPaise, 2450);
+    expect(repo.progress.membership!.paid, 25);
     expect(repo.progress.membership!.paymentRef, 'ORD2');
 
     await tester.pump(const Duration(seconds: 5));
@@ -186,7 +186,7 @@ void main() {
     await tester.tap(find.text('Continue to pay ₹99'));
     await settle(tester);
     expect(find.byType(QrImageView), findsOneWidget);
-    expect(api.orders.last['amountPaise'], 9900);
+    expect(api.orders.last['amount'], 99);
     await answer(tester, OrderState.paid);
     expect(find.text('Silver tester'), findsOneWidget);
     expect(find.text('Available when your current plan ends'), findsOneWidget);
@@ -217,7 +217,7 @@ void main() {
     await tester.tap(find.text('फिर से कोशिश करें'));
     await settle(tester);
     expect(find.byType(QrImageView), findsOneWidget);
-    expect(api.orders.single['amountPaise'], 4900);
+    expect(api.orders.single['amount'], 49);
     expect(repo.progress.membership, isNull);
   });
 
@@ -225,7 +225,7 @@ void main() {
     await open(tester, const Locale('en', 'US'));
     await tester.tap(find.text('Choose Starter'));
     await settle(tester);
-    await tester.tap(find.text('Continue to pay ₹24.50'));
+    await tester.tap(find.text('Continue to pay ₹25'));
     await settle(tester);
 
     // Wait keeps the QR code.
@@ -255,7 +255,7 @@ void main() {
     // Coming back to the app checks at once, without waiting for the timer.
     await tester.tap(find.text('Choose Starter'));
     await settle(tester);
-    await tester.tap(find.text('Continue to pay ₹24.50'));
+    await tester.tap(find.text('Continue to pay ₹25'));
     await settle(tester);
     api.state = OrderState.paid;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -276,7 +276,7 @@ void main() {
     await open(tester, const Locale('en', 'US'));
     await tester.tap(find.text('Choose Starter'));
     await settle(tester);
-    await tester.tap(find.text('Continue to pay ₹24.50'));
+    await tester.tap(find.text('Continue to pay ₹25'));
     await settle(tester);
 
     // No change while it is still pending.

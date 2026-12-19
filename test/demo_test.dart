@@ -16,7 +16,7 @@ void main() {
     test('every game starts with a free install goal', () {
       for (final game in demoGames) {
         expect(game.goals.first.kind, GoalKind.install, reason: game.id);
-        expect(game.installGoal.rewardPaise, 0, reason: game.id);
+        expect(game.installGoal.reward, 0, reason: game.id);
         expect(game.rewardGoalCount, greaterThan(0), reason: game.id);
       }
     });
@@ -59,16 +59,16 @@ void main() {
 
     test('goals stay locked until the game is installed', () async {
       expect(status(levels), GoalStatus.locked);
-      final before = p().balancePaise;
+      final before = p().balance;
       await repo.start(game, game.installGoal);
       expect(p().isInstalled(game), isTrue);
       expect(status(game.installGoal), GoalStatus.claimed);
       expect(status(levels), GoalStatus.available);
-      expect(p().balancePaise, before, reason: 'installing pays nothing');
+      expect(p().balance, before, reason: 'installing pays nothing');
     });
 
     test('start → check progress → claim credits the wallet once', () async {
-      final before = p().balancePaise;
+      final before = p().balance;
       await repo.start(game, game.installGoal);
       await repo.start(game, levels);
       expect(status(levels), GoalStatus.inProgress);
@@ -82,9 +82,9 @@ void main() {
       expect(await repo.claim(game, levels), isNotNull);
       expect(await repo.claim(game, levels), isNull);
       expect(status(levels), GoalStatus.claimed);
-      expect(p().balancePaise, before + levels.rewardPaise);
+      expect(p().balance, before + levels.reward);
       expect(p().goalsClaimed(game), 1);
-      expect(p().earnedFrom(game), levels.rewardPaise);
+      expect(p().earnedFrom(game), levels.reward);
     });
 
     test('changes stream emits every update', () async {
@@ -144,7 +144,7 @@ void main() {
       await repo.start(game, game.installGoal);
       final restored = DemoTaskRepository(savedJson: saved);
       expect(restored.progress.isInstalled(game), isTrue);
-      expect(restored.progress.balancePaise, repo.progress.balancePaise);
+      expect(restored.progress.balance, repo.progress.balance);
     });
 
     test('corrupt saved data falls back to the sample', () {
@@ -159,20 +159,17 @@ void main() {
     test('pays once a day and grows the streak', () async {
       var now = day1;
       final repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
-      final start = repo.progress.balancePaise;
+      final start = repo.progress.balance;
 
       final first = await repo.checkIn();
-      expect(first!.amountPaise, PlayerProgress.checkInRewards[0]);
+      expect(first!.amount, PlayerProgress.checkInRewards[0]);
       expect(await repo.checkIn(), isNull, reason: 'twice in one day');
 
       now = day1.add(const Duration(days: 1));
       final second = await repo.checkIn();
-      expect(second!.amountPaise, PlayerProgress.checkInRewards[1]);
+      expect(second!.amount, PlayerProgress.checkInRewards[1]);
       expect(repo.progress.streakOn(now), 2);
-      expect(
-        repo.progress.balancePaise,
-        start + first.amountPaise + second.amountPaise,
-      );
+      expect(repo.progress.balance, start + first.amount + second.amount);
     });
 
     test('missing a day restarts the cycle', () {
@@ -228,21 +225,21 @@ void main() {
     test('cost more, pay more, and cap earnings at 2x the price', () {
       for (var i = 0; i < demoPlans.length; i++) {
         final plan = demoPlans[i];
-        expect(plan.earnLimitPaise, plan.pricePaise * 2);
+        expect(plan.earnLimit, plan.price * 2);
         if (i == 0) continue;
-        expect(plan.pricePaise, greaterThan(demoPlans[i - 1].pricePaise));
+        expect(plan.price, greaterThan(demoPlans[i - 1].price));
         expect(plan.rewardPercent, greaterThan(demoPlans[i - 1].rewardPercent));
       }
     });
 
     test('Starter is half price through 31 December, then ₹49', () {
       final lastMinute = DateTime(2026, 12, 31, 23, 59);
-      expect(starter.priceOn(lastMinute), 2450);
-      expect(starter.priceOn(DateTime(2027)), 4900);
+      expect(starter.priceOn(lastMinute), 25);
+      expect(starter.priceOn(DateTime(2027)), 49);
       // The offer changes the price only: a full month, the full 2x limit.
       expect(starter.endFor(lastMinute), DateTime(2027, 1, 31, 23, 59));
-      expect(starter.earnLimitPaise, 9800);
-      expect(silver.priceOn(lastMinute), 9900);
+      expect(starter.earnLimit, 98);
+      expect(silver.priceOn(lastMinute), 99);
     });
 
     test('a month ends on the last day when the next one is shorter', () {
@@ -251,19 +248,20 @@ void main() {
     });
 
     test('raises task rewards until it runs out, without renewing', () async {
-      expect(p().rewardFor(levels, now), 300);
+      expect(p().rewardFor(levels, now), 3);
       await repo.joinPlan(starter, paymentRef: '123456789012');
-      expect(p().activePlan(now)!.paidPaise, 2450);
+      expect(p().activePlan(now)!.paid, 25);
       expect(p().activePlan(now)!.paymentRef, '123456789012');
-      expect(p().rewardFor(levels, now), 450);
-      expect(p().limitFor(now), 9800);
+      // 150% of ₹3 is ₹4.50, paid as ₹5.
+      expect(p().rewardFor(levels, now), 5);
+      expect(p().limitFor(now), 98);
 
       now = DateTime(2027, 1, 11, 23);
       expect(p().activePlan(now), isNotNull, reason: 'a full month');
       now = DateTime(2027, 1, 12, 10);
       expect(p().activePlan(now), isNull);
-      expect(p().rewardFor(levels, now), 300);
-      expect(p().limitFor(now), PlayerProgress.noPlanLimitPaise);
+      expect(p().rewardFor(levels, now), 3);
+      expect(p().limitFor(now), PlayerProgress.noPlanLimit);
     });
 
     test('a running plan can only move up, which starts a new limit', () async {
@@ -275,7 +273,7 @@ void main() {
       expect(p().earnedInPeriod(now), greaterThan(0));
       await repo.joinPlan(gold);
       expect(p().earnedInPeriod(now), 0);
-      expect(p().limitLeft(now), gold.earnLimitPaise);
+      expect(p().limitLeft(now), gold.earnLimit);
 
       now = p().membership!.endsAt;
       expect(p().canJoin(starter, now), isTrue);
@@ -287,11 +285,11 @@ void main() {
       await repo.checkProgress(game, levels);
       await repo.checkProgress(game, levels);
       final tx = await repo.claim(game, levels);
-      expect(tx!.amountPaise, 600);
+      expect(tx!.amount, 6);
       await repo.joinPlan(gold);
-      expect(p().earnedFrom(game), 600);
+      expect(p().earnedFrom(game), 6);
       // The other two goals (₹6 and ₹9) now pay 4x.
-      expect(p().totalFor(game, now), 600 + 2400 + 3600);
+      expect(p().totalFor(game, now), 6 + 24 + 36);
     });
 
     for (final plan in demoPlans) {
@@ -300,7 +298,7 @@ void main() {
         () async {
           await repo.joinPlan(plan);
           await playEverything();
-          expect(p().earnedInPeriod(now), plan.earnLimitPaise);
+          expect(p().earnedInPeriod(now), plan.earnLimit);
 
           // What is left stays unclaimed instead of paying ₹0.
           final waiting = demoGames.firstWhere((g) => !p().isFinished(g));
@@ -347,7 +345,7 @@ void main() {
       expect(repo.progress.canWithdraw, isTrue);
       final tx = await repo.withdraw('me@upi');
       expect(tx.kind, TransactionKind.withdrawal);
-      expect(repo.progress.balancePaise, 0);
+      expect(repo.progress.balance, 0);
     });
 
     test('UPI IDs are validated', () {
@@ -363,7 +361,7 @@ void main() {
     final copy = PlayerProgress.fromJson(
       jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>,
     );
-    expect(copy.balancePaise, p.balancePaise);
+    expect(copy.balance, p.balance);
     expect(copy.transactions.length, p.transactions.length);
     expect(copy.goalsClaimed(demoGames.first), 2);
     expect(copy.toJson(), p.toJson(), reason: 'claim dates survive too');
@@ -380,17 +378,16 @@ void main() {
 
   test('formatRupees uses Indian digit grouping', () {
     expect(formatRupees(0), '₹0');
-    expect(formatRupees(0, alwaysShowPaise: true), '₹0.00');
-    expect(formatRupees(250), '₹2.50');
-    expect(formatRupees(123456700), '₹12,34,567');
-    expect(formatRupees(-150), '-₹1.50');
+    expect(formatRupees(25), '₹25');
+    expect(formatRupees(1234567), '₹12,34,567');
+    expect(formatRupees(-150), '-₹150');
   });
 
   test('groupByDay groups newest-first entries by local day', () {
     WalletTransaction at(String id, DateTime time) => WalletTransaction(
       id: id,
       kind: TransactionKind.goalReward,
-      amountPaise: 100,
+      amount: 1,
       createdAt: time,
     );
     final days = groupByDay([

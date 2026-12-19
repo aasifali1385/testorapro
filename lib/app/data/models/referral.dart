@@ -31,7 +31,7 @@ class ReferralFriend {
     required this.name,
     required this.joinedAt,
     this.qualifiedAt,
-    this.rewardPaise = 0,
+    this.reward = 0,
   });
 
   final String id;
@@ -42,7 +42,7 @@ class ReferralFriend {
   final DateTime? qualifiedAt;
 
   /// What the player got for this friend: 0 if the monthly cap was full.
-  final int rewardPaise;
+  final int reward;
 
   bool get qualified => qualifiedAt != null;
 
@@ -51,7 +51,7 @@ class ReferralFriend {
     name: name,
     joinedAt: joinedAt,
     qualifiedAt: at,
-    rewardPaise: reward,
+    reward: reward,
   );
 
   Map<String, dynamic> toJson() => {
@@ -59,7 +59,7 @@ class ReferralFriend {
     'name': name,
     'joinedAt': joinedAt.toIso8601String(),
     'qualifiedAt': qualifiedAt?.toIso8601String(),
-    'rewardPaise': rewardPaise,
+    'reward': reward,
   };
 
   factory ReferralFriend.fromJson(Map<String, dynamic> json) {
@@ -69,7 +69,7 @@ class ReferralFriend {
       name: json['name'] as String,
       joinedAt: DateTime.parse(json['joinedAt'] as String),
       qualifiedAt: qualified == null ? null : DateTime.parse(qualified),
-      rewardPaise: json['rewardPaise'] as int? ?? 0,
+      reward: json['reward'] as int? ?? 0,
     );
   }
 }
@@ -91,10 +91,10 @@ class Referrals {
   });
 
   /// Paid to the player when an invited friend claims their first goal.
-  static const inviterRewardPaise = 1000;
+  static const inviterReward = 10;
 
   /// Paid to the friend when they claim their first goal after using a code.
-  static const welcomeBonusPaise = 500;
+  static const welcomeBonus = 5;
 
   /// Most friends that earn the player a reward in one calendar month.
   static const monthlyRewardCap = 10;
@@ -155,7 +155,7 @@ class Referrals {
   bool get awaitingWelcomeBonus => usedCode != null && !welcomeBonusPaid;
 
   int rewardedIn(DateTime month) => friends
-      .where((f) => f.rewardPaise > 0 && f.qualifiedAt != null)
+      .where((f) => f.reward > 0 && f.qualifiedAt != null)
       .where(
         (f) =>
             f.qualifiedAt!.year == month.year &&
@@ -165,9 +165,9 @@ class Referrals {
 
   /// What the player gets if a friend qualifies at [now].
   int rewardFor(DateTime now) =>
-      rewardedIn(now) < monthlyRewardCap ? inviterRewardPaise : 0;
+      rewardedIn(now) < monthlyRewardCap ? inviterReward : 0;
 
-  int get earnedPaise => friends.fold(0, (sum, f) => sum + f.rewardPaise);
+  int get earned => friends.fold(0, (sum, f) => sum + f.reward);
 
   Referrals copyWith({
     String? myCode,

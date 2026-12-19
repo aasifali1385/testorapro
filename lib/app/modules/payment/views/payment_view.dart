@@ -142,7 +142,7 @@ class _Summary extends StatelessWidget {
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
               Text(
-                formatRupees(controller.amountPaise),
+                formatRupees(controller.amount),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 24,
@@ -343,7 +343,7 @@ class _Paid extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'pay.success_body'.trParams({
-              'amount': formatRupees(controller.amountPaise),
+              'amount': formatRupees(controller.amount),
               'name': controller.plan.name,
             }),
             textAlign: TextAlign.center,

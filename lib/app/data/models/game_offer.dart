@@ -38,7 +38,7 @@ class GameGoal {
     required this.kind,
     required this.title,
     required this.description,
-    this.rewardPaise = 0,
+    this.reward = 0,
     this.target = 1,
     this.unit = '',
   });
@@ -48,11 +48,11 @@ class GameGoal {
   final String title;
   final String description;
 
-  /// Normal reward in paise; plans multiply it (see
+  /// Normal reward in rupees; plans multiply it (see
   /// `PlayerProgress.rewardFor`). The install goal pays nothing: rewards are for playing,
   /// never for installs, ratings or reviews: paying for those can get the
   /// publisher's game removed from the Play Store.
-  final int rewardPaise;
+  final int reward;
 
   /// How much progress completes the goal, in [unit] (e.g. 5 minutes).
   final int target;

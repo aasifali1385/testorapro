@@ -21,8 +21,8 @@ class HomeController extends GetxController with WatchesProgress {
 
   final RxBool checkingIn = false.obs;
 
-  String get inviterReward => formatRupees(Referrals.inviterRewardPaise);
-  String get welcomeBonus => formatRupees(Referrals.welcomeBonusPaise);
+  String get inviterReward => formatRupees(Referrals.inviterReward);
+  String get welcomeBonus => formatRupees(Referrals.welcomeBonus);
 
   @override
   void onReady() {
@@ -61,8 +61,8 @@ class HomeController extends GetxController with WatchesProgress {
   String get name => _auth.displayName;
   String? get photoUrl => _auth.currentUser?.photoURL;
 
-  int get balancePaise => _p.balancePaise;
-  int get earnedTodayPaise => _p.earnedOn(_now);
+  int get balance => _p.balance;
+  int get earnedToday => _p.earnedOn(_now);
   int get goalsDoneToday => _p.goalsDoneOn(_now);
 
   // ---- Daily check-in ----
@@ -87,11 +87,9 @@ class HomeController extends GetxController with WatchesProgress {
         title: 'reward.checkin'.trParams({
           'day': '${_p.todayCheckInDay(_now)}',
         }),
-        amountPaise: tx.amountPaise,
+        amount: tx.amount,
         caption: 'checkin.done'.tr,
-        note: 'reward.added'.trParams({
-          'balance': formatRupees(_p.balancePaise),
-        }),
+        note: 'reward.added'.trParams({'balance': formatRupees(_p.balance)}),
       );
     } catch (e, st) {
       debugPrint('Check-in failed: $e\n$st');

@@ -32,8 +32,8 @@ class PlansView extends GetView<PlansController> {
             PlanStatusCard(
               plan: controller.activePlan,
               membership: controller.membership,
-              earnedPaise: controller.periodEarnedPaise,
-              limitPaise: controller.periodLimitPaise,
+              earned: controller.periodEarned,
+              limit: controller.periodLimit,
               offer: controller.offerPlan,
             ),
             const SizedBox(height: 20),
@@ -99,7 +99,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Color(plan.color);
     final offer = plan.hasOfferOn(now);
-    const exampleReward = 500;
+    const exampleReward = 5;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -134,7 +134,7 @@ class _PlanCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             'plan.earn_up_to'.trParams({
-              'amount': formatRupees(plan.earnLimitPaise),
+              'amount': formatRupees(plan.earnLimit),
             }),
             style: TextStyle(
               color: color,
@@ -147,7 +147,9 @@ class _PlanCard extends StatelessWidget {
             'plan.rate'.trParams({
               'times': plan.multiplier,
               'normal': formatRupees(exampleReward),
-              'reward': formatRupees(exampleReward * plan.rewardPercent ~/ 100),
+              'reward': formatRupees(
+                percentOf(exampleReward, plan.rewardPercent),
+              ),
             }),
             style: const TextStyle(color: AppColors.textSecondary),
           ),
@@ -157,7 +159,7 @@ class _PlanCard extends StatelessWidget {
               'plan.offer_line'.trParams({
                 'percent': '${plan.offerPercent}',
                 'date': formatDate(plan.lastOfferDay!),
-                'price': formatRupees(plan.pricePaise),
+                'price': formatRupees(plan.price),
               }),
               style: const TextStyle(color: AppColors.textSecondary),
             ),
@@ -224,7 +226,7 @@ class _Price extends StatelessWidget {
         Text(formatRupees(plan.priceOn(now)), style: big),
         if (offer)
           Text(
-            formatRupees(plan.pricePaise),
+            formatRupees(plan.price),
             style: small.copyWith(decoration: TextDecoration.lineThrough),
           )
         else
@@ -337,7 +339,7 @@ class _JoinSheet extends StatelessWidget {
                         Text(
                           'pay.offer'.trParams({
                             'percent': '${plan.offerPercent}',
-                            'price': formatRupees(plan.pricePaise),
+                            'price': formatRupees(plan.price),
                           }),
                           style: const TextStyle(
                             color: AppColors.streak,
@@ -352,7 +354,7 @@ class _JoinSheet extends StatelessWidget {
               const Divider(height: 28),
               _Line('plan.line_until'.tr, formatDate(ends)),
               _Line('plan.line_rate'.tr, plan.multiplier),
-              _Line('plan.line_limit'.tr, formatRupees(plan.earnLimitPaise)),
+              _Line('plan.line_limit'.tr, formatRupees(plan.earnLimit)),
               const SizedBox(height: 12),
               Text(
                 [
@@ -360,7 +362,7 @@ class _JoinSheet extends StatelessWidget {
                     'plan.offer_line'.trParams({
                       'percent': '${plan.offerPercent}',
                       'date': formatDate(plan.lastOfferDay!),
-                      'price': formatRupees(plan.pricePaise),
+                      'price': formatRupees(plan.price),
                     }),
                   if (current != null)
                     'plan.replaces'.trParams({'name': current.name}),

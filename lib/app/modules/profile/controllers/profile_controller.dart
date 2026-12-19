@@ -30,7 +30,7 @@ class ProfileController extends GetxController with WatchesProgress {
     AppSnackbar.success('profile.id_copied'.tr);
   }
 
-  int get totalEarnedPaise => _p.totalEarnedPaise;
+  int get totalEarned => _p.totalEarned;
   int get goalsCompleted => _p.goalsCompleted;
   int get gamesPlayed => repository.games.where(_p.isInstalled).length;
   int get streak => _p.streakOn(now);

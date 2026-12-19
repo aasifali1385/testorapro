@@ -49,7 +49,7 @@ class PaymentController extends GetxController
   StreamSubscription<OrderState>? _watch;
   bool _checking = false;
 
-  int get amountPaise => plan.priceOn(now);
+  int get amount => plan.priceOn(now);
 
   /// Who the UPI link pays, as the UPI app will show it.
   String? get payee {
@@ -135,10 +135,7 @@ class PaymentController extends GetxController
     expired.value = false;
     order.value = null;
     try {
-      final result = await _api.createOrder(
-        planId: plan.id,
-        amountPaise: amountPaise,
-      );
+      final result = await _api.createOrder(planId: plan.id, amount: amount);
       if (isClosed) return;
       order.value = result;
       _countDown(result);

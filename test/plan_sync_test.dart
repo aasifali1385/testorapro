@@ -30,7 +30,7 @@ void main() {
   test('plans are read as the server stores them', () {
     final plan = Plan.fromServer('starter', {
       'name': 'Starter',
-      'pricePaise': 4900,
+      'price': 49,
       'rewardPercent': 150.0,
       'color': '#1B8A5A',
       'offerPercent': 50,
@@ -38,23 +38,20 @@ void main() {
     })!;
     expect(plan.color, 0xFF1B8A5A);
     expect(plan.rewardPercent, 150);
-    expect(plan.priceOn(now), 2450);
-    expect(plan.priceOn(DateTime(2027)), 4900);
+    expect(plan.priceOn(now), 25);
+    expect(plan.priceOn(DateTime(2027)), 49);
     // Text dates work too, and a plan without an offer.
     final gold = Plan.fromServer('gold', {
       'name': 'Gold',
-      'pricePaise': 19900,
+      'price': 199,
       'rewardPercent': 400,
       'offerUntil': '2027-01-01T00:00:00+05:30',
     })!;
-    expect(gold.priceOn(now), 19900);
+    expect(gold.priceOn(now), 199);
     expect(gold.color, 0xFF1B8A5A);
     // Entries that can't be sold are left out.
-    expect(Plan.fromServer('x', {'name': 'X', 'pricePaise': 0}), isNull);
-    expect(
-      Plan.fromServer('x', {'pricePaise': 100, 'rewardPercent': 100}),
-      isNull,
-    );
+    expect(Plan.fromServer('x', {'name': 'X', 'price': 0}), isNull);
+    expect(Plan.fromServer('x', {'price': 100, 'rewardPercent': 100}), isNull);
   });
 
   test(
@@ -62,11 +59,11 @@ void main() {
     () async {
       await sync(
         () async => {
-          'max': {'name': 'Max', 'pricePaise': 99900, 'rewardPercent': 900},
-          'mini': {'name': 'Mini', 'pricePaise': 1900, 'rewardPercent': 120},
+          'max': {'name': 'Max', 'price': 999, 'rewardPercent': 900},
+          'mini': {'name': 'Mini', 'price': 19, 'rewardPercent': 120},
           'old': {
             'name': 'Old',
-            'pricePaise': 500,
+            'price': 5,
             'rewardPercent': 110,
             'active': false,
           },
@@ -74,7 +71,7 @@ void main() {
         },
       ).loadCatalog();
       expect(repo.plans.map((p) => p.id), ['mini', 'max']);
-      expect(repo.planById('mini')!.earnLimitPaise, 3800);
+      expect(repo.planById('mini')!.earnLimit, 38);
       expect(repo.planById('starter'), isNull);
     },
   );
@@ -101,8 +98,8 @@ void main() {
     saved.add({
       'planId': 'silver',
       'rewardPercent': 200,
-      'earnLimitPaise': 19800,
-      'paidPaise': 9900,
+      'earnLimit': 198,
+      'paid': 99,
       'startedAt': DateTime(2026, 12, 19, 11),
       'endsAt': DateTime(2027, 1, 19, 11),
       'orderId': 'ORD261219AAAAAAAAAA',
@@ -124,8 +121,8 @@ void main() {
     saved.add({
       'planId': 'gold',
       'rewardPercent': 400,
-      'earnLimitPaise': 39800,
-      'paidPaise': 19900,
+      'earnLimit': 398,
+      'paid': 199,
       'startedAt': DateTime(2026, 12, 19, 11),
       'endsAt': DateTime(2027, 1, 19, 11),
     });

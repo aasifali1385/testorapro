@@ -7,19 +7,19 @@ import 'animated_bar.dart';
 
 /// "₹16 of ₹30 to withdraw" bar, for use on the green wallet cards.
 class WithdrawMeter extends StatelessWidget {
-  const WithdrawMeter({super.key, required this.balancePaise});
+  const WithdrawMeter({super.key, required this.balance});
 
-  final int balancePaise;
+  final int balance;
 
   @override
   Widget build(BuildContext context) {
-    const min = PlayerProgress.minWithdrawPaise;
-    final ready = balancePaise >= min;
+    const min = PlayerProgress.minWithdraw;
+    final ready = balance >= min;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AnimatedBar(
-          value: balancePaise / min,
+          value: balance / min,
           color: const Color(0xFFFFB300),
           background: Colors.white24,
           height: 6,
@@ -29,7 +29,7 @@ class WithdrawMeter extends StatelessWidget {
           ready
               ? 'wallet.ready_to_withdraw'.tr
               : 'wallet.to_withdraw'.trParams({
-                  'left': formatRupees(min - balancePaise),
+                  'left': formatRupees(min - balance),
                   'min': formatRupees(min),
                 }),
           style: const TextStyle(color: Colors.white70, fontSize: 12),

@@ -183,7 +183,7 @@ class _InviteSection extends StatelessWidget {
                 ),
                 Text(
                   'login.invited_body'.trParams({
-                    'bonus': formatRupees(Referrals.welcomeBonusPaise),
+                    'bonus': formatRupees(Referrals.welcomeBonus),
                   }),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
@@ -233,7 +233,7 @@ class _CodeSheet extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'login.code_sheet_body'.trParams({
-              'bonus': formatRupees(Referrals.welcomeBonusPaise),
+              'bonus': formatRupees(Referrals.welcomeBonus),
             }),
             style: const TextStyle(color: AppColors.textSecondary),
           ),

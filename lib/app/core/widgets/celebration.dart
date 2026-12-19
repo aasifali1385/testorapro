@@ -13,7 +13,7 @@ import '../utils/money.dart';
 class Reward {
   const Reward({
     required this.title,
-    required this.amountPaise,
+    required this.amount,
     this.caption,
     this.note,
     this.payout = false,
@@ -21,7 +21,7 @@ class Reward {
 
   /// "Reward collected!"
   final String title;
-  final int amountPaise;
+  final int amount;
 
   /// What it was for, e.g. the goal and game.
   final String? caption;
@@ -224,7 +224,7 @@ class _RewardCard extends StatelessWidget {
                 ).animate().fadeIn(delay: 150.ms).moveY(begin: 8, end: 0),
                 const SizedBox(height: 6),
                 TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: reward.amountPaise.toDouble()),
+                  tween: Tween(begin: 0, end: reward.amount.toDouble()),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => Text(

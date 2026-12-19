@@ -31,11 +31,11 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null && request.auth.uid == userId
                     && request.resource.data.keys().hasOnly(
-                         ['kind', 'title', 'subtitle', 'amountPaise',
-                          'balanceAfterPaise', 'createdAt'])
+                         ['kind', 'title', 'subtitle', 'amount',
+                          'balanceAfter', 'createdAt'])
                     && request.resource.data.kind in
                          ['goalReward', 'dailyBonus', 'referralBonus', 'withdrawal']
-                    && request.resource.data.amountPaise is int
+                    && request.resource.data.amount is int
                     && request.resource.data.createdAt is timestamp;
       // Saving the same entry twice is harmless; anything else is refused.
       allow update: if request.auth != null && request.auth.uid == userId

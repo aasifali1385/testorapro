@@ -16,8 +16,8 @@ class PlanStatusCard extends StatelessWidget {
     super.key,
     required this.plan,
     required this.membership,
-    required this.earnedPaise,
-    required this.limitPaise,
+    required this.earned,
+    required this.limit,
     this.offer,
     this.onTap,
   });
@@ -25,9 +25,9 @@ class PlanStatusCard extends StatelessWidget {
   final Plan? plan;
   final Membership? membership;
 
-  /// Task rewards in this period, out of [limitPaise].
-  final int earnedPaise;
-  final int limitPaise;
+  /// Task rewards in this period, out of [limit].
+  final int earned;
+  final int limit;
 
   /// Plan that can be joined for free right now.
   final Plan? offer;
@@ -38,7 +38,7 @@ class PlanStatusCard extends StatelessWidget {
     final plan = this.plan;
     final membership = this.membership;
     final offer = this.offer;
-    final full = earnedPaise >= limitPaise;
+    final full = earned >= limit;
     final color = plan == null ? AppColors.accentDark : Color(plan.color);
 
     final String subtitle;
@@ -118,7 +118,7 @@ class PlanStatusCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               AnimatedBar(
-                value: limitPaise == 0 ? 0 : earnedPaise / limitPaise,
+                value: limit == 0 ? 0 : earned / limit,
                 color: full ? AppColors.streak : color,
                 background: color.withValues(alpha: 0.14),
                 height: 6,
@@ -126,12 +126,10 @@ class PlanStatusCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 full
-                    ? 'plan.usage_full'.trParams({
-                        'limit': formatRupees(limitPaise),
-                      })
+                    ? 'plan.usage_full'.trParams({'limit': formatRupees(limit)})
                     : 'plan.usage'.trParams({
-                        'earned': formatRupees(earnedPaise),
-                        'limit': formatRupees(limitPaise),
+                        'earned': formatRupees(earned),
+                        'limit': formatRupees(limit),
                       }),
                 style: TextStyle(
                   fontSize: 12,

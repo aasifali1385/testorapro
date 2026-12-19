@@ -32,8 +32,8 @@ class WalletView extends GetView<WalletController> {
             children: [
               Obx(
                 () => _BalanceCard(
-                  balancePaise: controller.balancePaise,
-                  earnedTodayPaise: controller.earnedTodayPaise,
+                  balance: controller.balance,
+                  earnedToday: controller.earnedToday,
                   goalsToday: controller.goalsDoneToday,
                   canWithdraw: controller.canWithdraw,
                   onWithdraw: () => Get.bottomSheet<void>(
@@ -81,15 +81,15 @@ class WalletView extends GetView<WalletController> {
 
 class _BalanceCard extends StatelessWidget {
   const _BalanceCard({
-    required this.balancePaise,
-    required this.earnedTodayPaise,
+    required this.balance,
+    required this.earnedToday,
     required this.goalsToday,
     required this.canWithdraw,
     required this.onWithdraw,
   });
 
-  final int balancePaise;
-  final int earnedTodayPaise;
+  final int balance;
+  final int earnedToday;
   final int goalsToday;
   final bool canWithdraw;
   final VoidCallback onWithdraw;
@@ -111,7 +111,7 @@ class _BalanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           AnimatedMoney(
-            paise: balancePaise,
+            rupees: balance,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 38,
@@ -139,10 +139,7 @@ class _BalanceCard extends StatelessWidget {
                       'home.today_line',
                       goalsToday,
                       {
-                        'amount': formatRupees(
-                          earnedTodayPaise,
-                          alwaysShowPaise: true,
-                        ),
+                        'amount': formatRupees(earnedToday),
                         'count': '$goalsToday',
                       },
                     ),
@@ -153,7 +150,7 @@ class _BalanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          WithdrawMeter(balancePaise: balancePaise),
+          WithdrawMeter(balance: balance),
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
@@ -177,7 +174,7 @@ class _BalanceCard extends StatelessWidget {
                       icon: const Icon(Icons.lock_rounded),
                       label: Text(
                         'wallet.withdraw_min'.trParams({
-                          'min': formatRupees(PlayerProgress.minWithdrawPaise),
+                          'min': formatRupees(PlayerProgress.minWithdraw),
                         }),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -255,10 +252,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             const SizedBox(height: 6),
             Text(
               'withdraw.body'.trParams({
-                'amount': formatRupees(
-                  _controller.balancePaise,
-                  alwaysShowPaise: true,
-                ),
+                'amount': formatRupees(_controller.balance),
               }),
               style: const TextStyle(color: AppColors.textSecondary),
             ),
@@ -414,8 +408,8 @@ class _TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, title, subtitle) = _display;
-    final amount = formatRupees(item.amountPaise.abs(), alwaysShowPaise: true);
-    final balance = item.balanceAfterPaise;
+    final amount = formatRupees(item.amount.abs());
+    final balance = item.balanceAfter;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -467,9 +461,7 @@ class _TransactionTile extends StatelessWidget {
               ),
               if (balance != null)
                 Text(
-                  'tx.balance'.trParams({
-                    'amount': formatRupees(balance, alwaysShowPaise: true),
-                  }),
+                  'tx.balance'.trParams({'amount': formatRupees(balance)}),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
