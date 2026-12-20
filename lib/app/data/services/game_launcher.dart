@@ -1,15 +1,33 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// Opens a game that is installed on this phone (Android only; see
-/// `MainActivity.kt`).
+import '../models/game_offer.dart';
+
+/// The install step of a game: finds out whether the game is on this phone
+/// by opening it (Android; see `MainActivity.kt`).
 abstract final class GameLauncher {
   static const _channel = MethodChannel('testora/games');
 
-  /// Opens the game with this package name, e.g. "com.example.dragonkeep".
-  /// False when it isn't installed, or when this isn't an Android phone.
-  static Future<bool> open(String packageName) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  /// True when [game] counts as installed from now on.
+  ///
+  /// - Android app: opens the game. False when it isn't installed.
+  /// - Website: a web page can't see the phone's apps, so it opens the game's
+  ///   store page and takes the player's word for it.
+  static Future<bool> open(GameOffer game) async {
+    if (kIsWeb) {
+      final storeUrl = game.storeUrl;
+      return storeUrl != null &&
+          await launchUrl(
+            Uri.parse(storeUrl),
+            mode: LaunchMode.externalApplication,
+          );
+    }
+    final packageName = game.packageName;
+    if (packageName == null ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
     try {
       return await _channel.invokeMethod<bool>('open', {
             'package': packageName,

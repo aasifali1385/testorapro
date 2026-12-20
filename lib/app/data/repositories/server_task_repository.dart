@@ -45,9 +45,9 @@ class PlayerData {
   final Set<String> Function() installedGames;
   final void Function(String gameId) markInstalled;
 
-  /// Opens the game with this Android package name. False when it isn't
-  /// installed.
-  final Future<bool> Function(String packageName) openGame;
+  /// Opens the game, and says whether it counts as installed from now on:
+  /// false when it isn't on the phone (see `GameLauncher.open`).
+  final Future<bool> Function(GameOffer game) openGame;
 }
 
 /// The real thing: games and progress are read from the database, and
@@ -402,8 +402,7 @@ class ServerTaskRepository implements TaskRepository {
   @override
   Future<void> start(GameOffer game, GameGoal goal) async {
     if (goal.kind == GoalKind.install) {
-      final package = game.packageName;
-      if (package == null || !await data.openGame(package)) return;
+      if (!await data.openGame(game)) return;
       if (_installed.add(game.id)) data.markInstalled(game.id);
       _rebuild();
       return;

@@ -65,8 +65,8 @@ class GameController extends GetxController with WatchesProgress {
     if (goal.kind != GoalKind.install) return;
     syncProgress();
     if (isInstalled) {
-      // The real app has just opened the game. The demo's games are made up,
-      // so it says so instead.
+      // The real app has just opened the game (on the website: its store
+      // page). The demo's games are made up, so it says so instead.
       if (game.packageName == null) {
         AppSnackbar.success(
           'game.installed_body'.trParams({'name': game.name}),

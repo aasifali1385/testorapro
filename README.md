@@ -157,6 +157,8 @@ of `packageName` when empty), `active`, `order`, and `goals` (a list; each has
 Installing is not a saved goal. "Install from Play Store" tries to open the
 game by its `packageName`: if it opens, the app notes on the phone that the
 game is installed and the first goal unlocks; if not, it opens the store page.
+The website can't see the phone's apps, so there the button opens the store
+page and counts the game as installed without checking.
 The server and the database know nothing about installs.
 
 **2. Vercel** (a new project whose root directory is `server`)

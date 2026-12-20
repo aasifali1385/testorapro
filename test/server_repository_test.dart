@@ -57,7 +57,7 @@ class FakeDatabase {
         started.add('$userId:$gameId/$goalId'),
     installedGames: () => {...noted},
     markInstalled: noted.add,
-    openGame: (packageName) async => onPhone.contains(packageName),
+    openGame: (game) async => onPhone.contains(game.packageName),
   );
 }
 
