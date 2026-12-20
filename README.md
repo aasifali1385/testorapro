@@ -149,10 +149,15 @@ python server/admin.py seed        # the 4 plans and the sample games
 In the Firebase console, turn on Google sign-in and add the Vercel and web
 addresses to the authorized domains. Edit games in `games/{id}`: `name`,
 `publisher`, `genre`, `storeRating`, `sizeMb`, `color`, `featured`, `tag`
-(`hot`, `newGame`, `highReward`), `storeUrl` (the Play Store page that
-"Install" opens), `active`, `order`, and `goals` (a list; the first is the
-`install` goal; each has `id`, `kind`, `title`, `description`, `reward`,
-`target`, `unit`).
+(`hot`, `newGame`, `highReward`), `packageName` (the game's Android package,
+such as `com.example.dragonkeep`), `storeUrl` (optional; the Play Store page
+of `packageName` when empty), `active`, `order`, and `goals` (a list; each has
+`id`, `kind`, `title`, `description`, `reward`, `target`, `unit`).
+
+Installing is not a saved goal. "Install from Play Store" tries to open the
+game by its `packageName`: if it opens, the app notes on the phone that the
+game is installed and the first goal unlocks; if not, it opens the store page.
+The server and the database know nothing about installs.
 
 **2. Vercel** (a new project whose root directory is `server`)
 

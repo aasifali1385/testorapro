@@ -12,6 +12,7 @@ import '../../../data/models/referral.dart';
 import '../../../routes/app_pages.dart';
 
 /// One game and its goals: Install → Start a goal → Check progress → Claim.
+/// "Install" opens the game if it is on the phone, else its store page.
 class GameController extends GetxController with WatchesProgress {
   GameController(this.game);
 
@@ -61,20 +62,28 @@ class GameController extends GetxController with WatchesProgress {
 
   Future<void> start(GameGoal goal) => _run(goal, () async {
     await repository.start(game, goal);
-    if (goal.kind == GoalKind.install) {
-      // The demo's games are made up and have no store page.
-      final storeUrl = game.storeUrl;
-      if (storeUrl != null) {
-        await launchUrl(
+    if (goal.kind != GoalKind.install) return;
+    syncProgress();
+    if (isInstalled) {
+      // The real app has just opened the game. The demo's games are made up,
+      // so it says so instead.
+      if (game.packageName == null) {
+        AppSnackbar.success(
+          'game.installed_body'.trParams({'name': game.name}),
+          title: 'game.installed_title'.tr,
+        );
+      }
+      return;
+    }
+    // Not on this phone yet: to the store. Tapping the button again after
+    // installing opens the game and unlocks the goals.
+    final storeUrl = game.storeUrl;
+    if (storeUrl == null ||
+        !await launchUrl(
           Uri.parse(storeUrl),
           mode: LaunchMode.externalApplication,
-        );
-        return;
-      }
-      AppSnackbar.success(
-        'game.installed_body'.trParams({'name': game.name}),
-        title: 'game.installed_title'.tr,
-      );
+        )) {
+      AppSnackbar.error('common.try_again'.tr);
     }
   });
 

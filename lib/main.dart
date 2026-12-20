@@ -11,6 +11,7 @@ import 'app/data/repositories/server_task_repository.dart';
 import 'app/data/repositories/task_repository.dart';
 import 'app/data/services/auth_service.dart';
 import 'app/data/services/firestore_data.dart';
+import 'app/data/services/game_launcher.dart';
 import 'app/data/services/payment_api.dart';
 import 'app/data/services/plan_sync.dart';
 import 'app/data/services/settings_service.dart';
@@ -58,13 +59,16 @@ Future<void> _initServices() async {
     );
   } else {
     server = ServerTaskRepository(
-      data: const PlayerData(
+      data: PlayerData(
         loadGames: FirestoreData.games,
         profile: FirestoreData.profile,
         goals: FirestoreData.goals,
         transactions: FirestoreData.transactions,
         friends: FirestoreData.friends,
         markStarted: FirestoreData.markStarted,
+        installedGames: () => settings.installedGames,
+        markInstalled: settings.markGameInstalled,
+        openGame: GameLauncher.open,
       ),
       // The sign-in service starts after the repository, so it is looked up
       // when the token is needed.

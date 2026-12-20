@@ -99,11 +99,21 @@ class GameOffer {
     required this.goals,
     this.featured = false,
     this.tag,
+    this.packageName,
     this.storeUrl,
   });
 
+  /// The first step of every game. It isn't saved in the database: the app
+  /// adds it, and remembers on the phone whether it is done.
+  static const installStep = GameGoal(
+    id: 'install',
+    kind: GoalKind.install,
+    title: 'Install from Play Store',
+    description: '',
+  );
+
   /// Reads a game as the server's database stores it (`games/{id}`). Null
-  /// when it is switched off, has no name or has no install goal, so a bad
+  /// when it is switched off, has no name or has no goal that pays, so a bad
   /// entry is left out.
   static GameOffer? fromServer(String id, Map<String, dynamic> data) {
     final name = data['name'];
@@ -113,15 +123,17 @@ class GameOffer {
     final goals = [
       for (final goal in data['goals'] is List ? data['goals'] as List : [])
         ?GameGoal.fromServer(goal),
-    ];
-    if (goals.where((g) => g.kind == GoalKind.install).length != 1) {
-      return null;
-    }
+    ].where((g) => g.kind != GoalKind.install).toList();
+    if (goals.isEmpty) return null;
     final publisher = data['publisher'];
     final genre = data['genre'];
     final rating = data['storeRating'];
     final color = data['color'];
     final storeUrl = data['storeUrl'];
+    final package = data['packageName'];
+    final packageName = package is String && package.isNotEmpty
+        ? package
+        : null;
     return GameOffer(
       id: id,
       name: name,
@@ -130,10 +142,15 @@ class GameOffer {
       storeRating: rating is num ? rating.toDouble() : 0,
       sizeMb: _whole(data['sizeMb']) ?? 0,
       color: color is num ? color.toInt() : 0xFF1B8A5A,
-      goals: goals,
+      goals: [installStep, ...goals],
       featured: data['featured'] == true,
       tag: GameTag.values.asNameMap()[data['tag']],
-      storeUrl: storeUrl is String && storeUrl.isNotEmpty ? storeUrl : null,
+      packageName: packageName,
+      storeUrl: storeUrl is String && storeUrl.isNotEmpty
+          ? storeUrl
+          : packageName == null
+          ? null
+          : 'https://play.google.com/store/apps/details?id=$packageName',
     );
   }
 
@@ -156,7 +173,12 @@ class GameOffer {
   /// Optional badge, e.g. [GameTag.hot].
   final GameTag? tag;
 
-  /// The game's Play Store page, opened by "Install". Null in the demo.
+  /// The game's Android package, e.g. "com.example.dragonkeep". "Install"
+  /// opens the game by it to see whether it is installed. Null in the demo.
+  final String? packageName;
+
+  /// The game's Play Store page, opened by "Install" when the game isn't on
+  /// the phone. Null in the demo.
   final String? storeUrl;
 
   /// Goals that pay a reward (everything except installing).

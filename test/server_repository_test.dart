@@ -13,14 +13,17 @@ class FakeDatabase {
   final transactions = StreamController<List<Map<String, dynamic>>>.broadcast();
   final friends = StreamController<List<Map<String, dynamic>>>.broadcast();
   final started = <String>[];
+
+  /// What the phone has: the games on it, and the ones the app has noted.
+  final onPhone = <String>{};
+  final noted = <String>{};
   final followed = <String>[];
 
   Map<String, Map<String, dynamic>> games = {
     'dragon': {
       'name': 'Dragon Keep',
-      'storeUrl': 'https://play.google.com/store/apps/details?id=x',
+      'packageName': 'com.test.dragon',
       'goals': [
-        {'id': 'install', 'kind': 'install', 'title': 'Install'},
         {
           'id': 'play',
           'kind': 'playTime',
@@ -38,7 +41,7 @@ class FakeDatabase {
       ],
     },
     'off': {'name': 'Switched off', 'active': false, 'goals': []},
-    'broken': {'name': 'No install goal', 'goals': []},
+    'broken': {'name': 'No goals', 'goals': []},
   };
 
   PlayerData get data => PlayerData(
@@ -52,6 +55,9 @@ class FakeDatabase {
     friends: (_) => friends.stream,
     markStarted: (userId, gameId, goalId) async =>
         started.add('$userId:$gameId/$goalId'),
+    installedGames: () => {...noted},
+    markInstalled: noted.add,
+    openGame: (packageName) async => onPhone.contains(packageName),
   );
 }
 
@@ -135,8 +141,9 @@ void main() {
 
   /// The player installed the game and reached the first goal's target.
   Future<void> readyToClaim() async {
+    db.onPhone.add('com.test.dragon');
+    await repository.start(game(), game().installGoal);
     db.goals.add([
-      {'gameId': 'dragon', 'goalId': 'install', 'started': true},
       {'gameId': 'dragon', 'goalId': 'play', 'started': true, 'value': 5},
     ]);
     await settle();
@@ -144,7 +151,12 @@ void main() {
 
   test('loads the usable games and leaves bad entries out', () {
     expect(repository.games.map((g) => g.id), ['dragon']);
-    expect(game().storeUrl, isNotNull);
+    expect(
+      game().storeUrl,
+      'https://play.google.com/store/apps/details?id=com.test.dragon',
+    );
+    // Installing isn't saved with the game: the app adds that step.
+    expect(game().goals.first.kind, GoalKind.install);
     expect(game().rewardGoalCount, 2);
   });
 
@@ -154,10 +166,35 @@ void main() {
     expect(repository.progress.balance, 0);
   });
 
-  test('starting a goal is saved and shown at once', () async {
+  test('installing is found by opening the game, and kept on the phone', () async {
+    // Not on the phone: nothing changes, so the goals stay locked.
     await repository.start(game(), game().installGoal);
-    expect(db.started, ['u1:dragon/install']);
+    expect(repository.progress.isInstalled(game()), isFalse);
+    expect(
+      repository.progress.statusOf(game(), goal('play'), now),
+      GoalStatus.locked,
+    );
+
+    db.onPhone.add('com.test.dragon');
+    await repository.start(game(), game().installGoal);
     expect(repository.progress.isInstalled(game()), isTrue);
+    expect(db.noted, {'dragon'});
+    // Nothing about installing goes to the database or the server.
+    expect(db.started, isEmpty);
+    expect(api.calls, ['signin']);
+
+    // Still installed after a restart, and for the next player on this phone.
+    final again = ServerTaskRepository(data: db.data, api: api);
+    await again.loadGames();
+    expect(again.progress.isInstalled(game()), isTrue);
+    again.followUser('u2');
+    expect(again.progress.isInstalled(game()), isTrue);
+    again.dispose();
+  });
+
+  test('starting a goal is saved and shown at once', () async {
+    db.onPhone.add('com.test.dragon');
+    await repository.start(game(), game().installGoal);
 
     await repository.start(game(), goal('play'));
     expect(

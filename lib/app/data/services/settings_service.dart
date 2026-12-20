@@ -11,6 +11,7 @@ class SettingsService extends GetxService {
   static const _localeKey = 'locale';
   static const _progressKey = 'demoProgress';
   static const _inviteKey = 'pendingInviteCode';
+  static const _installedKey = 'installedGames';
 
   static const supportedLocales = [Locale('en', 'US'), Locale('hi', 'IN')];
 
@@ -44,6 +45,15 @@ class SettingsService extends GetxService {
   String? get pendingInviteCode => _box.read<String>(_inviteKey);
   set pendingInviteCode(String? code) =>
       code == null ? _box.remove(_inviteKey) : _box.write(_inviteKey, code);
+
+  /// IDs of the games that were opened from this phone, which is how the
+  /// app knows they are installed. Kept on the phone only.
+  Set<String> get installedGames => {
+    ...?_box.read<List<dynamic>>(_installedKey)?.whereType<String>(),
+  };
+
+  void markGameInstalled(String gameId) =>
+      _box.write(_installedKey, [...installedGames, gameId]);
 
   String? get demoProgress => _box.read<String>(_progressKey);
   void saveDemoProgress(String json) => _box.write(_progressKey, json);

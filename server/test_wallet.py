@@ -24,7 +24,6 @@ from mojpay import PLAN_TZ, Problem  # noqa: E402
 GAME = {
     "name": "Dragon Keep", "active": True,
     "goals": [
-        {"id": "install", "kind": "install", "title": "Install", "reward": 0, "target": 1},
         {"id": "play", "kind": "playTime", "title": "Play 5 minutes", "reward": 3, "target": 5},
         {"id": "levels", "kind": "levels", "title": "Clear 3 levels", "reward": 5, "target": 3},
         {"id": "big", "kind": "collect", "title": "Big one", "reward": 60, "target": 1},
@@ -93,9 +92,6 @@ class WalletTest(unittest.TestCase):
         self.w.signin(self.a, "A", DAY1)
         claim = lambda goal, when=DAY1: self.w.claim(self.a, "dragon", goal, when)  # noqa: E731
         self.code("unknown_goal", lambda: claim("nope"))
-        self.code("unknown_goal", lambda: claim("install"))
-        self.code("locked", lambda: claim("play"))
-        self.progress(self.a, "install", started=True)
         self.code("not_open", lambda: claim("levels"))
         self.progress(self.a, "play", started=True, value=4)
         self.code("not_completed", lambda: claim("play"))
@@ -113,7 +109,7 @@ class WalletTest(unittest.TestCase):
 
     def test_claim_stops_at_the_earning_limit(self):
         self.w.signin(self.a, "A", DAY1)
-        for goal, value in (("install", 1), ("play", 5), ("levels", 3), ("big", 1)):
+        for goal, value in (("play", 5), ("levels", 3), ("big", 1)):
             self.progress(self.a, goal, started=True, value=value)
         for day, goal in enumerate(("play", "levels")):
             self.w.claim(self.a, "dragon", goal, DAY1 + timedelta(days=day))
@@ -126,7 +122,6 @@ class WalletTest(unittest.TestCase):
         self.db.collection("memberships").document(self.a).set({
             "planId": "silver", "rewardPercent": 150, "earnLimit": 198,
             "startedAt": DAY1 - timedelta(days=1), "endsAt": DAY1 + timedelta(days=29)})
-        self.progress(self.a, "install", started=True)
         self.progress(self.a, "play", value=5)
         # 150% of Rs 3 is Rs 4.50, which goes up to Rs 5.
         self.assertEqual(
@@ -140,7 +135,6 @@ class WalletTest(unittest.TestCase):
         self.w.use_code(self.b, f"https://x.test/invite?ref={code.lower()}", DAY1)
         self.code("already_used", lambda: self.w.use_code(self.b, code, DAY1))
 
-        self.progress(self.b, "install", started=True)
         self.progress(self.b, "play", value=5)
         done = self.w.claim(self.b, "dragon", "play", DAY1)
         self.assertEqual([t["amount"] for t in done["transactions"]], [3, 5])

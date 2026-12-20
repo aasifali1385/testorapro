@@ -59,7 +59,7 @@ abstract final class FirestoreData {
   static Stream<List<Map<String, dynamic>>> friends(String userId) =>
       _all(_user(userId).collection('friends'));
 
-  /// Notes that the user started a goal (or installed the game). This is the
+  /// Notes that the user started a goal. This is the
   /// only thing the app may write; see `firestore.rules`.
   static Future<void> markStarted(String userId, String gameId, String goalId) {
     return _user(userId).collection('goals').doc('${gameId}__$goalId').set({

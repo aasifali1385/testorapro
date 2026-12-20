@@ -213,9 +213,12 @@ class Wallet:
             game = self.db.collection(GAMES).document(game_id).get(transaction=tx).to_dict()
             if game is None or game.get("active") is False:
                 raise Problem(404, "unknown_goal", "No such game.")
-            goals = [g for g in game.get("goals") or [] if isinstance(g, dict)]
+            # Installing is the app's business (it remembers it on the phone),
+            # so an install goal in an old game entry is passed over.
+            goals = [g for g in game.get("goals") or []
+                     if isinstance(g, dict) and g.get("kind") != "install"]
             goal = next((g for g in goals if g.get("id") == goal_id), None)
-            if goal is None or goal.get("kind") == "install":
+            if goal is None:
                 raise Problem(404, "unknown_goal", "No such goal.")
 
             saved = {s["goalId"]: s for s in self._where(
@@ -224,21 +227,17 @@ class Wallet:
             def done(g):
                 return saved.get(g.get("id"), {})
 
-            if any(g.get("kind") == "install" and not done(g).get("started") for g in goals):
-                raise Problem(409, "locked", "Install the game first.")
             if done(goal).get("claimed"):
                 raise Problem(409, "already_claimed", "This goal is already claimed.")
             # Goals open one at a time, in order, and one a day in each game.
             for g in goals:
-                if g.get("kind") == "install":
-                    continue
                 if g.get("id") == goal_id:
                     break
                 if not done(g).get("claimed"):
                     raise Problem(409, "not_open", "An earlier goal comes first.")
             for g in goals:
                 at = _when(done(g).get("claimedAt"))
-                if g.get("kind") != "install" and at and day_of(at) == today:
+                if at and day_of(at) == today:
                     raise Problem(409, "tomorrow", "The next goal opens tomorrow.")
             # "value" is written only by progress tracking, never by the app.
             target = _whole(goal.get("target")) or 1

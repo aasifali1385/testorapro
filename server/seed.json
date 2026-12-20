@@ -47,19 +47,11 @@
       "color": 4289870408,
       "featured": true,
       "tag": "hot",
+      "packageName": "",
       "storeUrl": "",
       "active": true,
       "order": 0,
       "goals": [
-        {
-          "id": "install",
-          "kind": "install",
-          "title": "Install from Play Store",
-          "description": "Required to start. Rewards are for playing, not installing.",
-          "reward": 0,
-          "target": 1,
-          "unit": ""
-        },
         {
           "id": "dragon-keep.play",
           "kind": "playTime",
@@ -116,19 +108,11 @@
       "color": 4282289729,
       "featured": true,
       "tag": "newGame",
+      "packageName": "",
       "storeUrl": "",
       "active": true,
       "order": 1,
       "goals": [
-        {
-          "id": "install",
-          "kind": "install",
-          "title": "Install from Play Store",
-          "description": "Required to start. Rewards are for playing, not installing.",
-          "reward": 0,
-          "target": 1,
-          "unit": ""
-        },
         {
           "id": "pixel-farm.tutorial",
           "kind": "achievement",
@@ -176,19 +160,11 @@
       "color": 4286275239,
       "featured": false,
       "tag": null,
+      "packageName": "",
       "storeUrl": "",
       "active": true,
       "order": 2,
       "goals": [
-        {
-          "id": "install",
-          "kind": "install",
-          "title": "Install from Play Store",
-          "description": "Required to start. Rewards are for playing, not installing.",
-          "reward": 0,
-          "target": 1,
-          "unit": ""
-        },
         {
           "id": "word-garden.levels",
           "kind": "levels",
@@ -227,19 +203,11 @@
       "color": 4280184760,
       "featured": false,
       "tag": "highReward",
+      "packageName": "",
       "storeUrl": "",
       "active": true,
       "order": 3,
       "goals": [
-        {
-          "id": "install",
-          "kind": "install",
-          "title": "Install from Play Store",
-          "description": "Required to start. Rewards are for playing, not installing.",
-          "reward": 0,
-          "target": 1,
-          "unit": ""
-        },
         {
           "id": "sky-racer.play",
           "kind": "playTime",
@@ -278,19 +246,11 @@
       "color": 4292901407,
       "featured": false,
       "tag": null,
+      "packageName": "",
       "storeUrl": "",
       "active": true,
       "order": 4,
       "goals": [
-        {
-          "id": "install",
-          "kind": "install",
-          "title": "Install from Play Store",
-          "description": "Required to start. Rewards are for playing, not installing.",
-          "reward": 0,
-          "target": 1,
-          "unit": ""
-        },
         {
           "id": "bubble-island.levels",
           "kind": "levels",
@@ -329,19 +289,11 @@
       "color": 4280982927,
       "featured": true,
       "tag": null,
+      "packageName": "",
       "storeUrl": "",
       "active": true,
       "order": 5,
       "goals": [
-        {
-          "id": "install",
-          "kind": "install",
-          "title": "Install from Play Store",
-          "description": "Required to start. Rewards are for playing, not installing.",
-          "reward": 0,
-          "target": 1,
-          "unit": ""
-        },
         {
           "id": "street-cricket.matches",
           "kind": "playTime",
