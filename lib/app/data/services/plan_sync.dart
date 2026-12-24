@@ -53,6 +53,4 @@ class PlanSync {
       if (membership != null) repository.setMembership(membership);
     }, onError: (Object e) => debugPrint('Watching the plan failed: $e'));
   }
-
-  void dispose() => _membership?.cancel();
 }

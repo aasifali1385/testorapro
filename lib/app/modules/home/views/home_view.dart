@@ -718,9 +718,9 @@ class _GameCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = game.rewardGoalCount;
+    final goals = game.rewardGoalCount;
     final started = done > 0 || readyToClaim > 0;
-    final finished = total > 0 && done == total;
+    final finished = goals > 0 && done == goals;
     final reward = formatRupees(total);
     final tag = game.tag;
 
@@ -773,7 +773,7 @@ class _GameCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       if (started) ...[
                         AnimatedBar(
-                          value: total == 0 ? 0 : done / total,
+                          value: goals == 0 ? 0 : done / goals,
                           color: AppColors.primary,
                           background: AppColors.primary.withValues(alpha: 0.12),
                           height: 6,
@@ -782,7 +782,7 @@ class _GameCard extends StatelessWidget {
                         Text(
                           'home.progress_line'.trParams({
                             'done': '$done',
-                            'total': '$total',
+                            'total': '$goals',
                             'earned': formatRupees(earned),
                             'reward': reward,
                           }),
@@ -795,7 +795,7 @@ class _GameCard extends StatelessWidget {
                       ] else
                         Text(
                           'home.new_line'.trParams({
-                            'count': '$total',
+                            'count': '$goals',
                             'amount': reward,
                           }),
                           style: const TextStyle(

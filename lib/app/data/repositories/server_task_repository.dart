@@ -58,14 +58,14 @@ class ServerTaskRepository implements TaskRepository {
     required this.data,
     required this.api,
     DateTime Function()? clock,
-    this.timeout = const Duration(seconds: 15),
   }) : _clock = clock ?? DateTime.now,
        _installed = data.installedGames();
 
   final PlayerData data;
   final WalletApi api;
-  final Duration timeout;
   final DateTime Function() _clock;
+
+  static const _timeout = Duration(seconds: 15);
 
   final StreamController<PlayerProgress> _changes =
       StreamController<PlayerProgress>.broadcast();
@@ -410,7 +410,7 @@ class ServerTaskRepository implements TaskRepository {
     _ensureOpen(game, goal);
     final userId = _userId;
     if (userId == null) throw const WalletFailure(WalletFailure.notSignedIn);
-    await data.markStarted(userId, game.id, goal.id).timeout(timeout);
+    await data.markStarted(userId, game.id, goal.id).timeout(_timeout);
     if (userId != _userId) return;
     _show({
       'goal': {'gameId': game.id, 'goalId': goal.id, 'started': true},
