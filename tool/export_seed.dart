@@ -32,10 +32,7 @@ void main() {
         'color': g.color,
         'featured': g.featured,
         'tag': g.tag?.name,
-        // The Android package, e.g. "com.example.dragonkeep": "Install" opens
-        // the game by it. The store page is worked out from it when
-        // storeUrl is empty.
-        'packageName': '',
+        // The game's Play Store link, opened by "Install".
         'storeUrl': '',
         'active': true,
         'order': i,

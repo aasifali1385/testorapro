@@ -99,7 +99,6 @@ class GameOffer {
     required this.goals,
     this.featured = false,
     this.tag,
-    this.packageName,
     this.storeUrl,
   });
 
@@ -129,11 +128,7 @@ class GameOffer {
     final genre = data['genre'];
     final rating = data['storeRating'];
     final color = data['color'];
-    final storeUrl = data['storeUrl'];
-    final package = data['packageName'];
-    final packageName = package is String && package.isNotEmpty
-        ? package
-        : null;
+    final storeUrl = _text(data['storeUrl']);
     return GameOffer(
       id: id,
       name: name,
@@ -145,12 +140,13 @@ class GameOffer {
       goals: [installStep, ...goals],
       featured: data['featured'] == true,
       tag: GameTag.values.asNameMap()[data['tag']],
-      packageName: packageName,
-      storeUrl: storeUrl is String && storeUrl.isNotEmpty
-          ? storeUrl
-          : packageName == null
-          ? null
-          : 'https://play.google.com/store/apps/details?id=$packageName',
+      storeUrl:
+          storeUrl ??
+          // Not filled in: search the store for the game.
+          Uri.https('play.google.com', '/store/search', {
+            'q': name,
+            'c': 'apps',
+          }).toString(),
     );
   }
 
@@ -173,12 +169,9 @@ class GameOffer {
   /// Optional badge, e.g. [GameTag.hot].
   final GameTag? tag;
 
-  /// The game's Android package, e.g. "com.example.dragonkeep". "Install"
-  /// opens the game by it to see whether it is installed. Null in the demo.
-  final String? packageName;
-
   /// The game's Play Store page, opened by "Install" when the game isn't on
-  /// the phone. Null in the demo.
+  /// the phone. A Play Store search for its name when the database has no
+  /// link. Null in the demo.
   final String? storeUrl;
 
   /// Goals that pay a reward (everything except installing).
@@ -197,6 +190,12 @@ class GameOffer {
 
   GameGoal get installGoal =>
       goals.firstWhere((g) => g.kind == GoalKind.install);
+}
+
+/// The text without spaces around it; null when there is none.
+String? _text(Object? value) {
+  final text = value is String ? value.trim() : '';
+  return text.isEmpty ? null : text;
 }
 
 int? _whole(Object? value) =>

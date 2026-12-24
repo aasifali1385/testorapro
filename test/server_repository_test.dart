@@ -22,7 +22,8 @@ class FakeDatabase {
   Map<String, Map<String, dynamic>> games = {
     'dragon': {
       'name': 'Dragon Keep',
-      'packageName': 'com.test.dragon',
+      'storeUrl':
+          'https://play.google.com/store/apps/details?id=com.test.dragon',
       'goals': [
         {
           'id': 'play',
@@ -57,7 +58,7 @@ class FakeDatabase {
         started.add('$userId:$gameId/$goalId'),
     installedGames: () => {...noted},
     markInstalled: noted.add,
-    openGame: (game) async => onPhone.contains(game.packageName),
+    openGame: (game) async => onPhone.contains(game.storeUrl),
   );
 }
 
@@ -141,7 +142,7 @@ void main() {
 
   /// The player installed the game and reached the first goal's target.
   Future<void> readyToClaim() async {
-    db.onPhone.add('com.test.dragon');
+    db.onPhone.add(game().storeUrl!);
     await repository.start(game(), game().installGoal);
     db.goals.add([
       {'gameId': 'dragon', 'goalId': 'play', 'started': true, 'value': 5},
@@ -160,6 +161,17 @@ void main() {
     expect(game().rewardGoalCount, 2);
   });
 
+  test('without a store link "Install" searches the Play Store', () {
+    final offer = GameOffer.fromServer('g', {
+      ...db.games['dragon']!,
+      'storeUrl': ' ',
+    })!;
+    expect(
+      offer.storeUrl,
+      'https://play.google.com/store/search?q=Dragon+Keep&c=apps',
+    );
+  });
+
   test('signing in makes the profile and shows the invite code', () {
     expect(api.calls, ['signin']);
     expect(repository.progress.referrals.myCode, 'ABC234');
@@ -175,7 +187,7 @@ void main() {
       GoalStatus.locked,
     );
 
-    db.onPhone.add('com.test.dragon');
+    db.onPhone.add(game().storeUrl!);
     await repository.start(game(), game().installGoal);
     expect(repository.progress.isInstalled(game()), isTrue);
     expect(db.noted, {'dragon'});
@@ -193,7 +205,7 @@ void main() {
   });
 
   test('starting a goal is saved and shown at once', () async {
-    db.onPhone.add('com.test.dragon');
+    db.onPhone.add(game().storeUrl!);
     await repository.start(game(), game().installGoal);
 
     await repository.start(game(), goal('play'));

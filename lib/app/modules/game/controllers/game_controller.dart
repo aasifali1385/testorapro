@@ -67,7 +67,7 @@ class GameController extends GetxController with WatchesProgress {
     if (isInstalled) {
       // The real app has just opened the game (on the website: its store
       // page). The demo's games are made up, so it says so instead.
-      if (game.packageName == null) {
+      if (game.storeUrl == null) {
         AppSnackbar.success(
           'game.installed_body'.trParams({'name': game.name}),
           title: 'game.installed_title'.tr,

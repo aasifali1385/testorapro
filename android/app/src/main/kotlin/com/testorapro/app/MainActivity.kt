@@ -14,20 +14,20 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "testora/games")
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") {
-                    result.success(openGame(call.argument<String>("package")))
+                    result.success(openGame(call.argument<String>("appId")))
                 } else {
                     result.notImplemented()
                 }
             }
     }
 
-    /// Opens the app with this package name. False when it isn't installed.
-    /// Starting an activity works without listing the package under <queries>.
-    private fun openGame(packageName: String?): Boolean {
-        if (packageName.isNullOrBlank()) return false
+    /// Opens the app with this ID (from its Play Store link). False when it
+    /// isn't installed. Works without listing the app under <queries>.
+    private fun openGame(appId: String?): Boolean {
+        if (appId.isNullOrBlank()) return false
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
-            .setPackage(packageName)
+            .setPackage(appId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             startActivity(intent)
