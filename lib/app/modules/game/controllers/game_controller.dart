@@ -61,10 +61,10 @@ class GameController extends GetxController with WatchesProgress {
   Future<void> install() => start(game.installGoal);
 
   Future<void> start(GameGoal goal) => _run(goal, () async {
-    await repository.start(game, goal);
+    final opened = await repository.start(game, goal);
     if (goal.kind != GoalKind.install) return;
     syncProgress();
-    if (isInstalled) {
+    if (opened) {
       // The real app has just opened the game (on the website: its store
       // page). The demo's games are made up, so it says so instead.
       if (game.storeUrl == null) {
@@ -75,7 +75,7 @@ class GameController extends GetxController with WatchesProgress {
       }
       return;
     }
-    // Not on this phone yet: to the store. Tapping the button again after
+    // Not on this phone (or removed again): to the store. Tapping the button again after
     // installing opens the game and unlocks the goals.
     final storeUrl = game.storeUrl;
     if (storeUrl == null ||

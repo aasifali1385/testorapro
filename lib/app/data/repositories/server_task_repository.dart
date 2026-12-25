@@ -400,21 +400,22 @@ class ServerTaskRepository implements TaskRepository {
   /// this phone that it is installed. When it didn't, nothing changes and the
   /// caller sends the player to the store.
   @override
-  Future<void> start(GameOffer game, GameGoal goal) async {
+  Future<bool> start(GameOffer game, GameGoal goal) async {
     if (goal.kind == GoalKind.install) {
-      if (!await data.openGame(game)) return;
+      if (!await data.openGame(game)) return false;
       if (_installed.add(game.id)) data.markInstalled(game.id);
       _rebuild();
-      return;
+      return true;
     }
     _ensureOpen(game, goal);
     final userId = _userId;
     if (userId == null) throw const WalletFailure(WalletFailure.notSignedIn);
     await data.markStarted(userId, game.id, goal.id).timeout(_timeout);
-    if (userId != _userId) return;
+    if (userId != _userId) return true;
     _show({
       'goal': {'gameId': game.id, 'goalId': goal.id, 'started': true},
     });
+    return true;
   }
 
   /// How far the player is comes from the server's progress tracking, and

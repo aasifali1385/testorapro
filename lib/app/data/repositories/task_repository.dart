@@ -43,8 +43,9 @@ abstract class TaskRepository {
   DateTime now();
 
   /// Install the game, or start working on a goal. Throws [StateError] if
-  /// the goal isn't open today (see [PlayerProgress.statusOf]).
-  Future<void> start(GameOffer game, GameGoal goal);
+  /// the goal isn't open today (see [PlayerProgress.statusOf]). False when
+  /// the game to install isn't on the phone, so the store must be opened.
+  Future<bool> start(GameOffer game, GameGoal goal);
 
   /// Ask the publisher how far the player has got. Throws [StateError] if
   /// the goal isn't open today.
@@ -180,7 +181,7 @@ class DemoTaskRepository implements TaskRepository {
       '${_clock().microsecondsSinceEpoch}-${_random.nextInt(1 << 20)}';
 
   @override
-  Future<void> start(GameOffer game, GameGoal goal) async {
+  Future<bool> start(GameOffer game, GameGoal goal) async {
     _ensureOpen(game, goal);
     await _wait();
     final current = _progress.goal(game, goal);
@@ -194,6 +195,7 @@ class DemoTaskRepository implements TaskRepository {
             : current.copyWith(started: true),
       ),
     );
+    return true;
   }
 
   @override

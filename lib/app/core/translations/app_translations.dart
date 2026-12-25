@@ -92,9 +92,6 @@ class AppTranslations extends Translations {
     'game.checking_install': 'Checking install...',
     'game.installed_title': 'Installed',
     'game.installed_body': '@name is installed. Play it to complete the goals.',
-    'game.installed_note':
-        'Installed. One goal unlocks each day: play today\'s goal, then '
-        'check your progress.',
     'game.all_done': 'All goals done. Great playing!',
     'game.locked': 'Install first',
     'game.upcoming': 'Coming up',
@@ -409,9 +406,6 @@ class AppTranslations extends Translations {
     'game.installed_title': 'इंस्टॉल हो गया',
     'game.installed_body':
         '@name इंस्टॉल हो गया। लक्ष्य पूरे करने के लिए खेलें।',
-    'game.installed_note':
-        'इंस्टॉल हो गया। हर दिन एक लक्ष्य खुलता है: आज का लक्ष्य खेलें, फिर '
-        'अपनी प्रगति देखें।',
     'game.all_done': 'सभी लक्ष्य पूरे। बहुत बढ़िया खेले!',
     'game.locked': 'पहले इंस्टॉल करें',
     'game.upcoming': 'आगे आएगा',

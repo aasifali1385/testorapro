@@ -27,7 +27,8 @@ void main() {
   testWidgets('a game card shows what the goals pay, not how many there are', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 9000);
+    // Wider than a phone: the letters of the test font are extra wide.
+    tester.view.physicalSize = const Size(1800, 9000);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     Get.testMode = true;

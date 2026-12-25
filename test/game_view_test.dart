@@ -66,8 +66,13 @@ void main() {
     expect(find.text('Install first'), findsWidgets);
     expect(find.text('Start'), findsNothing);
 
+    expect(find.bySemanticsLabel('Installed'), findsNothing);
     await tapText(tester, 'Install from Play Store');
     expect(find.text('Install first'), findsNothing);
+    // The button stays as it was, with a tick on it.
+    expect(find.text('Install from Play Store'), findsOneWidget);
+    expect(find.byIcon(Icons.shop_rounded), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Installed')), findsWidgets);
     expect(find.text('Start'), findsWidgets);
 
     await tapText(tester, 'Start');

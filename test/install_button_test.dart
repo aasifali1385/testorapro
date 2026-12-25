@@ -91,6 +91,11 @@ void main() {
     expect(asked, ['com.test.dragon', 'com.test.dragon']);
     expect(opened, [page], reason: 'the game opens, not the store');
     expect(controller.isInstalled, isTrue);
+
+    // Removed from the phone again: back to the store.
+    onPhone = false;
+    await controller.install();
+    expect(opened, [page, page]);
   });
 
   test('a link to another site is opened as it is', () async {

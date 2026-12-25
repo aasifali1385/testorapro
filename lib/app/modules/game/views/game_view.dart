@@ -72,11 +72,10 @@ class GameView extends GetView<GameController> {
                                 clock: controller.repository.now,
                                 onElapsed: controller.dayChanged,
                               )
-                            : controller.isInstalled
-                            ? const _InstalledNote(key: ValueKey('installed'))
                             : _InstallButton(
                                 key: const ValueKey('install'),
                                 busy: busyId == game.installGoal.id,
+                                installed: controller.isInstalled,
                                 onPressed: busyId == null
                                     ? controller.install
                                     : null,
@@ -294,14 +293,17 @@ class _RewardCard extends StatelessWidget {
   }
 }
 
+/// Stays the same once the game is installed, with a tick added.
 class _InstallButton extends StatelessWidget {
   const _InstallButton({
     super.key,
     required this.busy,
+    required this.installed,
     required this.onPressed,
   });
 
   final bool busy;
+  final bool installed;
   final VoidCallback? onPressed;
 
   @override
@@ -322,7 +324,21 @@ class _InstallButton extends StatelessWidget {
               ),
             )
           : const Icon(Icons.shop_rounded),
-      label: Text(busy ? 'game.checking_install'.tr : 'game.install'.tr),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(busy ? 'game.checking_install'.tr : 'game.install'.tr),
+          ),
+          if (installed) ...[
+            const SizedBox(width: 8),
+            Icon(
+              Icons.check_circle_rounded,
+              semanticLabel: 'game.installed_title'.tr,
+            ),
+          ],
+        ],
+      ),
     );
     if (busy) return button;
     // A gentle glow draws the eye to the first step.
@@ -337,28 +353,6 @@ class _InstallButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           duration: 1100.ms,
         );
-  }
-}
-
-class _InstalledNote extends StatelessWidget {
-  const _InstalledNote({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle_rounded, color: AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(child: Text('game.installed_note'.tr)),
-        ],
-      ),
-    );
   }
 }
 
