@@ -7,10 +7,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:testora/app/core/translations/app_translations.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
 import 'package:testora/app/data/services/payment_api.dart';
-import 'package:testora/app/modules/payment/bindings/payment_binding.dart';
-import 'package:testora/app/modules/payment/views/payment_view.dart';
-import 'package:testora/app/modules/plans/bindings/plans_binding.dart';
-import 'package:testora/app/modules/plans/views/plans_view.dart';
+import 'package:testora/app/modules/payment/payment_binding.dart';
+import 'package:testora/app/modules/payment/payment_view.dart';
+import 'package:testora/app/modules/plans/plans_binding.dart';
+import 'package:testora/app/modules/plans/plans_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
 
 import 'support/fake_task_repository.dart';

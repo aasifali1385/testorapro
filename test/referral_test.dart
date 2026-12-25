@@ -8,8 +8,8 @@ import 'package:testora/app/data/models/game_offer.dart';
 import 'package:testora/app/data/models/referral.dart';
 import 'package:testora/app/data/models/wallet_transaction.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
-import 'package:testora/app/modules/refer/bindings/refer_binding.dart';
-import 'package:testora/app/modules/refer/views/refer_view.dart';
+import 'package:testora/app/modules/refer/refer_binding.dart';
+import 'package:testora/app/modules/refer/refer_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
 
 import 'support/fake_task_repository.dart';

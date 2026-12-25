@@ -1,26 +1,26 @@
 import 'package:get/get.dart';
 
 import '../middlewares/auth_middleware.dart';
-import '../modules/game/bindings/game_binding.dart';
-import '../modules/game/views/game_view.dart';
-import '../modules/home/bindings/home_binding.dart';
-import '../modules/home/views/home_view.dart';
-import '../modules/login/bindings/login_binding.dart';
-import '../modules/login/views/login_view.dart';
-import '../modules/onboarding/bindings/onboarding_binding.dart';
-import '../modules/onboarding/views/onboarding_view.dart';
-import '../modules/payment/bindings/payment_binding.dart';
-import '../modules/payment/views/payment_view.dart';
-import '../modules/plans/bindings/plans_binding.dart';
-import '../modules/plans/views/plans_view.dart';
-import '../modules/refer/bindings/refer_binding.dart';
-import '../modules/refer/views/refer_view.dart';
-import '../modules/profile/bindings/profile_binding.dart';
-import '../modules/profile/views/profile_view.dart';
-import '../modules/splash/bindings/splash_binding.dart';
-import '../modules/splash/views/splash_view.dart';
-import '../modules/wallet/bindings/wallet_binding.dart';
-import '../modules/wallet/views/wallet_view.dart';
+import '../modules/game/game_binding.dart';
+import '../modules/game/game_view.dart';
+import '../modules/home/home_binding.dart';
+import '../modules/home/home_view.dart';
+import '../modules/login/login_binding.dart';
+import '../modules/login/login_view.dart';
+import '../modules/onboarding/onboarding_binding.dart';
+import '../modules/onboarding/onboarding_view.dart';
+import '../modules/payment/payment_binding.dart';
+import '../modules/payment/payment_view.dart';
+import '../modules/plans/plans_binding.dart';
+import '../modules/plans/plans_view.dart';
+import '../modules/refer/refer_binding.dart';
+import '../modules/refer/refer_view.dart';
+import '../modules/profile/profile_binding.dart';
+import '../modules/profile/profile_view.dart';
+import '../modules/splash/splash_binding.dart';
+import '../modules/splash/splash_view.dart';
+import '../modules/wallet/wallet_binding.dart';
+import '../modules/wallet/wallet_view.dart';
 
 part 'app_routes.dart';
 

@@ -266,7 +266,7 @@ lib/app/
     services/     AuthService, SettingsService (get_storage), FirestoreData,
                   WalletApi and PaymentApi (the server), PlanSync
   middlewares/    sign-in and "game exists" route guards
-  modules/<feature>/{bindings,controllers,views}
+  modules/<feature>/  its binding, controller and view
   routes/         named routes and pages
 ```
 

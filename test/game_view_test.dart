@@ -6,8 +6,8 @@ import 'package:testora/app/core/widgets/celebration.dart';
 import 'package:testora/app/data/models/player_progress.dart';
 import 'package:testora/app/data/models/wallet_transaction.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
-import 'package:testora/app/modules/game/bindings/game_binding.dart';
-import 'package:testora/app/modules/game/views/game_view.dart';
+import 'package:testora/app/modules/game/game_binding.dart';
+import 'package:testora/app/modules/game/game_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
 
 import 'support/fake_task_repository.dart';

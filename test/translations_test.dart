@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testora/app/core/translations/app_translations.dart';
-import 'package:testora/app/modules/onboarding/controllers/onboarding_controller.dart';
+import 'package:testora/app/modules/onboarding/onboarding_controller.dart';
 
 void main() {
   test('English and Hindi have the same keys', () {

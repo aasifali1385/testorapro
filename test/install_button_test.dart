@@ -6,7 +6,7 @@ import 'package:testora/app/data/repositories/server_task_repository.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
 import 'package:testora/app/data/services/game_launcher.dart';
 import 'package:testora/app/data/services/wallet_api.dart';
-import 'package:testora/app/modules/game/controllers/game_controller.dart';
+import 'package:testora/app/modules/game/game_controller.dart';
 
 class _NoApi implements WalletApi {
   @override

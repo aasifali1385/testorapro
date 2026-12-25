@@ -6,8 +6,8 @@ import 'package:testora/app/core/utils/money.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
 import 'package:testora/app/data/services/auth_service.dart';
 import 'package:testora/app/data/services/settings_service.dart';
-import 'package:testora/app/modules/home/bindings/home_binding.dart';
-import 'package:testora/app/modules/home/views/home_view.dart';
+import 'package:testora/app/modules/home/home_binding.dart';
+import 'package:testora/app/modules/home/home_view.dart';
 
 import 'support/fake_task_repository.dart';
 

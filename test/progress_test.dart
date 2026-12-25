@@ -5,7 +5,7 @@ import 'package:testora/app/data/models/game_offer.dart';
 import 'package:testora/app/data/models/plan.dart';
 import 'package:testora/app/data/models/player_progress.dart';
 import 'package:testora/app/data/models/wallet_transaction.dart';
-import 'package:testora/app/modules/wallet/controllers/wallet_controller.dart';
+import 'package:testora/app/modules/wallet/wallet_controller.dart';
 
 import 'support/fake_task_repository.dart';
 import 'support/test_games.dart';
