@@ -133,7 +133,7 @@ window and monthly cap) and is the only one that changes a balance.
 
 ```sh
 firebase deploy --only firestore:rules
-python server/admin.py seed        # the 4 plans and the sample games
+python server/admin.py seed        # the 4 plans
 ```
 
 In the Firebase console, turn on Google sign-in and add the Vercel and web
