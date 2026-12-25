@@ -3,9 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../config/app_config.dart';
 import '../../routes/app_pages.dart';
-import 'settings_service.dart';
 
 /// Thrown with a user-friendly [message] when sign-in fails.
 class AuthFailure implements Exception {
@@ -20,29 +18,23 @@ class AuthFailure implements Exception {
 class AuthService extends GetxService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
-  final SettingsService _settings = Get.find<SettingsService>();
 
   /// The signed-in Firebase user, or null when signed out.
   final Rxn<User> firebaseUser = Rxn<User>();
 
-  /// DEMO: lets people try the app without a Google account. The real app
-  /// has no guests, even on a device that was one in the demo.
-  late final RxBool isGuest = (AppConfig.isDemo && _settings.isGuest).obs;
-
   User? get currentUser => firebaseUser.value;
-  bool get isLoggedIn => firebaseUser.value != null || isGuest.value;
+  bool get isLoggedIn => firebaseUser.value != null;
 
-  /// The account ID: the Firebase user ID, or the fixed demo ID for guests.
-  String? get uid =>
-      currentUser?.uid ?? (isGuest.value ? AppConfig.demoUid : null);
+  /// The account ID: the Firebase user ID.
+  String? get uid => currentUser?.uid;
 
-  /// Proves to the payment server who is signed in. Null for guests.
+  /// Proves to the payment server who is signed in. Null when signed out.
   Future<String?> idToken() async => currentUser?.getIdToken();
 
   String get displayName {
     final name = currentUser?.displayName;
     if (name != null && name.isNotEmpty) return name;
-    return isGuest.value ? 'common.guest'.tr : 'common.player'.tr;
+    return 'common.player'.tr;
   }
 
   bool _googleReady = false;
@@ -70,7 +62,7 @@ class AuthService extends GetxService {
   /// Sends the user to login whenever the session ends, whether they signed
   /// out or Firebase ended it (account disabled or deleted, token revoked).
   void _onAuthChanged(User? user) {
-    if (user != null || isGuest.value) return;
+    if (user != null) return;
     final route = Get.currentRoute;
     if (route == Routes.login || route == Routes.splash) return;
     Get.offAllNamed(Routes.login);
@@ -109,18 +101,7 @@ class AuthService extends GetxService {
     }
   }
 
-  void continueAsGuest() {
-    isGuest.value = true;
-    _settings.isGuest = true;
-  }
-
   Future<void> signOut() async {
-    if (isGuest.value) {
-      isGuest.value = false;
-      _settings.isGuest = false;
-      Get.offAllNamed(Routes.login);
-      return;
-    }
     if (!kIsWeb && _googleReady) {
       try {
         await _googleSignIn.signOut();

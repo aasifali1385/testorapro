@@ -64,25 +64,14 @@ class GameController extends GetxController with WatchesProgress {
     final opened = await repository.start(game, goal);
     if (goal.kind != GoalKind.install) return;
     syncProgress();
-    if (opened) {
-      // The real app has just opened the game (on the website: its store
-      // page). The demo's games are made up, so it says so instead.
-      if (game.storeUrl == null) {
-        AppSnackbar.success(
-          'game.installed_body'.trParams({'name': game.name}),
-          title: 'game.installed_title'.tr,
-        );
-      }
-      return;
-    }
-    // Not on this phone (or removed again): to the store. Tapping the button again after
-    // installing opens the game and unlocks the goals.
-    final storeUrl = game.storeUrl;
-    if (storeUrl == null ||
-        !await launchUrl(
-          Uri.parse(storeUrl),
-          mode: LaunchMode.externalApplication,
-        )) {
+    // The game itself has just opened (on the website: its store page).
+    if (opened) return;
+    // Not on this phone (or removed again): to the store. Tapping the button
+    // again after installing opens the game and unlocks the goals.
+    if (!await launchUrl(
+      Uri.parse(game.storeUrl),
+      mode: LaunchMode.externalApplication,
+    )) {
       AppSnackbar.error('common.try_again'.tr);
     }
   });

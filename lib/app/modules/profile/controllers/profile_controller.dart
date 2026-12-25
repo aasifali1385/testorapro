@@ -20,7 +20,6 @@ class ProfileController extends GetxController with WatchesProgress {
   String get name => _auth.displayName;
   String? get email => _auth.currentUser?.email;
   String? get photoUrl => _auth.currentUser?.photoURL;
-  bool get isGuest => _auth.isGuest.value;
   String? get accountId => _auth.uid;
 
   Future<void> copyAccountId() async {
@@ -42,33 +41,6 @@ class ProfileController extends GetxController with WatchesProgress {
   Future<void> setLocale(Locale value) async {
     locale.value = value;
     await _settings.setLocale(value);
-  }
-
-  Future<void> resetDemo() async {
-    final confirmed = await Get.dialog<bool>(
-      AlertDialog(
-        title: Text('profile.reset_title'.tr),
-        content: Text('profile.reset_body'.tr),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: Text('common.cancel'.tr),
-          ),
-          FilledButton(
-            onPressed: () => Get.back(result: true),
-            child: Text('profile.reset'.tr),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    await repository.reset();
-    AppSnackbar.success('profile.reset_done'.tr);
-  }
-
-  void replayOnboarding() {
-    _settings.onboardingDone = false;
-    Get.offAllNamed(Routes.onboarding);
   }
 
   Future<void> signOut() => _auth.signOut();

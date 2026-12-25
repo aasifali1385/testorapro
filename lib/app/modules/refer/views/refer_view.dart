@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
-import '../../../config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/money.dart';
-import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/invite_code_field.dart';
 import '../../../data/models/referral.dart';
 import '../controllers/refer_controller.dart';
@@ -25,116 +23,94 @@ class ReferView extends GetView<ReferController> {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
-      body: Stack(
-        children: [
-          Obx(() {
-            final r = controller.referrals;
-            var index = 0;
-            Widget staggered(Widget child) => child
-                .animate(delay: (70 * index++).ms)
-                .fadeIn(duration: 350.ms)
-                .slideY(begin: 0.12, curve: Curves.easeOutCubic);
+      body: Obx(() {
+        final r = controller.referrals;
+        var index = 0;
+        Widget staggered(Widget child) => child
+            .animate(delay: (70 * index++).ms)
+            .fadeIn(duration: 350.ms)
+            .slideY(begin: 0.12, curve: Curves.easeOutCubic);
 
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-              children: [
-                staggered(
-                  _Hero(
-                    code: r.myCode,
-                    reward: controller.inviterReward,
-                    bonus: controller.welcomeBonus,
-                    onCopyCode: controller.copyCode,
-                    onWhatsApp: controller.shareOnWhatsApp,
-                    onCopyLink: controller.copyLink,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                staggered(
-                  _Stats(
-                    joined: r.friends.length,
-                    earned: r.earned,
-                    rewardedThisMonth: controller.rewardedThisMonth,
-                  ),
-                ),
-                _Title('refer.how'.tr),
-                staggered(
-                  _Steps(
-                    reward: controller.inviterReward,
-                    bonus: controller.welcomeBonus,
-                  ),
-                ),
-                if (r.usedCode != null || controller.canEnterCode) ...[
-                  _Title('refer.have_code'.tr),
-                  staggered(
-                    r.usedCode != null
-                        ? _UsedCode(
-                            code: r.usedCode!,
-                            paid: r.welcomeBonusPaid,
-                            bonus: controller.welcomeBonus,
-                          )
-                        : InviteCodeField(onApply: controller.applyCode),
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          children: [
+            staggered(
+              _Hero(
+                code: r.myCode,
+                reward: controller.inviterReward,
+                bonus: controller.welcomeBonus,
+                onCopyCode: controller.copyCode,
+                onWhatsApp: controller.shareOnWhatsApp,
+                onCopyLink: controller.copyLink,
+              ),
+            ),
+            const SizedBox(height: 14),
+            staggered(
+              _Stats(
+                joined: r.friends.length,
+                earned: r.earned,
+                rewardedThisMonth: controller.rewardedThisMonth,
+              ),
+            ),
+            _Title('refer.how'.tr),
+            staggered(
+              _Steps(
+                reward: controller.inviterReward,
+                bonus: controller.welcomeBonus,
+              ),
+            ),
+            if (r.usedCode != null || controller.canEnterCode) ...[
+              _Title('refer.have_code'.tr),
+              staggered(
+                r.usedCode != null
+                    ? _UsedCode(
+                        code: r.usedCode!,
+                        paid: r.welcomeBonusPaid,
+                        bonus: controller.welcomeBonus,
+                      )
+                    : InviteCodeField(onApply: controller.applyCode),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 24, 0, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'refer.friends'.tr,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ],
+              ),
+            ),
+            if (r.friends.isEmpty)
+              staggered(const _NoFriends())
+            else
+              for (final friend in r.friends)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 24, 0, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'refer.friends'.tr,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (controller.hasDemoTools)
-                        TextButton.icon(
-                          onPressed: controller.addingFriend.value
-                              ? null
-                              : controller.demoAddFriend,
-                          icon: const Icon(Icons.person_add_rounded, size: 18),
-                          label: Text('refer.demo_add'.tr),
-                        ),
-                    ],
-                  ),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _FriendTile(
+                    key: ValueKey(friend.id),
+                    friend: friend,
+                  ).animate().fadeIn(duration: 300.ms).slideX(begin: 0.06),
                 ),
-                if (r.friends.isEmpty)
-                  staggered(const _NoFriends())
-                else
-                  for (final friend in r.friends)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _FriendTile(
-                        key: ValueKey(friend.id),
-                        friend: friend,
-                        busy: controller.busyFriendId.value == friend.id,
-                        onFinishGoal: controller.hasDemoTools
-                            ? () => controller.demoFriendFinishesGoal(friend)
-                            : null,
-                      ).animate().fadeIn(duration: 300.ms).slideX(begin: 0.06),
-                    ),
-                const SizedBox(height: 12),
-                Text(
-                  [
-                    'refer.terms'.trParams({
-                      'cap': '${Referrals.monthlyRewardCap}',
-                    }),
-                    if (AppConfig.isDemo) 'refer.demo_note'.tr,
-                  ].join('\n'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            );
-          }),
-          Obx(() => CelebrationLayer(reward: controller.reward.value)),
-        ],
-      ),
+            const SizedBox(height: 12),
+            Text(
+              'refer.terms'.trParams({'cap': '${Referrals.monthlyRewardCap}'}),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ],
+        );
+      }),
     );
   }
 }
@@ -478,18 +454,9 @@ class _NoFriends extends StatelessWidget {
 }
 
 class _FriendTile extends StatelessWidget {
-  const _FriendTile({
-    super.key,
-    required this.friend,
-    required this.busy,
-    required this.onFinishGoal,
-  });
+  const _FriendTile({super.key, required this.friend});
 
   final ReferralFriend friend;
-  final bool busy;
-
-  /// DEMO only: pretend the friend claimed their first goal.
-  final VoidCallback? onFinishGoal;
 
   @override
   Widget build(BuildContext context) {
@@ -569,20 +536,6 @@ class _FriendTile extends StatelessWidget {
               ],
             ),
           ),
-          if (!friend.qualified && onFinishGoal != null)
-            busy
-                ? const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : TextButton(
-                    onPressed: onFinishGoal,
-                    child: Text('refer.demo_goal'.tr),
-                  ),
         ],
       ),
     );

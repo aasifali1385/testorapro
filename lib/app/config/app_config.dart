@@ -2,12 +2,6 @@ import 'package:flutter/foundation.dart';
 
 /// Build-time switches.
 abstract final class AppConfig {
-  /// Demo build: simulated games and payouts, guest sign-in, demo tools,
-  /// everything saved on the device. Build it with `--dart-define=DEMO=true`.
-  /// Without it, the app is the real one: games, progress and the wallet are
-  /// on the server.
-  static const bool isDemo = bool.fromEnvironment('DEMO');
-
   static const String _webUrl = String.fromEnvironment('WEB_URL');
   static const String _apkUrl = String.fromEnvironment('APK_URL');
 
@@ -19,13 +13,6 @@ abstract final class AppConfig {
     if (kIsWeb) return Uri.base.origin;
     return 'https://testorapro.web.app';
   }
-
-  /// The account ID every guest in the demo uses, so one known ID can be
-  /// given access on the server. Change it with `--dart-define=DEMO_UID=...`.
-  static const String demoUid = String.fromEnvironment(
-    'DEMO_UID',
-    defaultValue: 'testora-demo-guest',
-  );
 
   /// The server (the `server` folder, on Vercel), without a trailing slash.
   /// Change it with `--dart-define=API_URL=https://.../api`.

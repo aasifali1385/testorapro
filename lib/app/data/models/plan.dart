@@ -184,26 +184,6 @@ class Membership {
 
   bool isActiveOn(DateTime now) =>
       !now.isBefore(startedAt) && now.isBefore(endsAt);
-
-  Map<String, dynamic> toJson() => {
-    'planId': planId,
-    'rewardPercent': rewardPercent,
-    'earnLimit': earnLimit,
-    'paid': paid,
-    'startedAt': startedAt.toIso8601String(),
-    'paymentRef': paymentRef,
-    'endsAt': endsAt.toIso8601String(),
-  };
-
-  factory Membership.fromJson(Map<String, dynamic> json) => Membership(
-    planId: json['planId'] as String,
-    rewardPercent: json['rewardPercent'] as int,
-    earnLimit: json['earnLimit'] as int,
-    paid: json['paid'] as int,
-    startedAt: DateTime.parse(json['startedAt'] as String),
-    endsAt: DateTime.parse(json['endsAt'] as String),
-    paymentRef: json['paymentRef'] as String?,
-  );
 }
 
 /// [percent]% of [rupees], to the nearest whole rupee (halves go up):

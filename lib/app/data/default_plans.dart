@@ -1,8 +1,8 @@
-import '../models/plan.dart';
+import 'models/plan.dart';
 
-/// The monthly plans, cheapest first. Each multiplier is high enough that the
-/// demo games can fill the plan's earning limit (checked in demo_test.dart).
-final List<Plan> demoPlans = [
+/// The monthly plans, cheapest first. Shown until the server's list arrives,
+/// and when it can't be reached.
+final List<Plan> defaultPlans = [
   Plan(
     id: 'starter',
     name: 'Starter',

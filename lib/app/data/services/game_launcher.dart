@@ -16,12 +16,10 @@ abstract final class GameLauncher {
   ///   store page and takes the player's word for it.
   static Future<bool> open(GameOffer game) async {
     if (kIsWeb) {
-      final storeUrl = game.storeUrl;
-      return storeUrl != null &&
-          await launchUrl(
-            Uri.parse(storeUrl),
-            mode: LaunchMode.externalApplication,
-          );
+      return launchUrl(
+        Uri.parse(game.storeUrl),
+        mode: LaunchMode.externalApplication,
+      );
     }
     final appId = _appIdIn(game.storeUrl);
     if (appId == null || defaultTargetPlatform != TargetPlatform.android) {
@@ -41,8 +39,8 @@ abstract final class GameLauncher {
   /// Which app a Play Store link is for:
   /// "https://play.google.com/store/apps/details?id=com.example.game" →
   /// "com.example.game". Null for any other link.
-  static String? _appIdIn(String? storeUrl) {
-    final uri = storeUrl == null ? null : Uri.tryParse(storeUrl);
+  static String? _appIdIn(String storeUrl) {
+    final uri = Uri.tryParse(storeUrl);
     if (uri == null ||
         uri.host != 'play.google.com' ||
         uri.path != '/store/apps/details') {

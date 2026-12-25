@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
-import '../../../config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/money.dart';
@@ -54,9 +53,7 @@ class PlansView extends GetView<PlansController> {
               ),
             const SizedBox(height: 4),
             Text(
-              AppConfig.isDemo
-                  ? '${'plan.terms'.tr}\n${'plan.demo_note'.tr}'
-                  : 'plan.terms'.tr,
+              'plan.terms'.tr,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textSecondary,

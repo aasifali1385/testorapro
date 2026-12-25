@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
-import '../../../config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/money.dart';
@@ -275,9 +274,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             ),
             const SizedBox(height: 10),
             Text(
-              AppConfig.isDemo
-                  ? 'withdraw.demo_note'.tr
-                  : 'withdraw.manual_note'.tr,
+              'withdraw.manual_note'.tr,
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,

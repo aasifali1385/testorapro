@@ -45,40 +45,27 @@ Future<void> _initServices() async {
   final invite = InviteLink.fromLaunch();
   if (invite != null) settings.pendingInviteCode = invite;
 
-  // The real app keeps everything on the server. The demo simulates it all
-  // and saves it on the device.
-  final ServerTaskRepository? server;
-  if (AppConfig.isDemo) {
-    server = null;
-    Get.put<TaskRepository>(
-      DemoTaskRepository(
-        savedJson: settings.demoProgress,
-        onSave: settings.saveDemoProgress,
-      ),
-      permanent: true,
-    );
-  } else {
-    server = ServerTaskRepository(
-      data: PlayerData(
-        loadGames: FirestoreData.games,
-        profile: FirestoreData.profile,
-        goals: FirestoreData.goals,
-        transactions: FirestoreData.transactions,
-        friends: FirestoreData.friends,
-        markStarted: FirestoreData.markStarted,
-        installedGames: () => settings.installedGames,
-        markInstalled: settings.markGameInstalled,
-        openGame: GameLauncher.open,
-      ),
-      // The sign-in service starts after the repository, so it is looked up
-      // when the token is needed.
-      api: HttpWalletApi(
-        url: AppConfig.walletApiUrl,
-        idToken: () => Get.find<AuthService>().idToken(),
-      ),
-    );
-    Get.put<TaskRepository>(server, permanent: true);
-  }
+  // Games, progress and the wallet are on the server.
+  final server = ServerTaskRepository(
+    data: PlayerData(
+      loadGames: FirestoreData.games,
+      profile: FirestoreData.profile,
+      goals: FirestoreData.goals,
+      transactions: FirestoreData.transactions,
+      friends: FirestoreData.friends,
+      markStarted: FirestoreData.markStarted,
+      installedGames: () => settings.installedGames,
+      markInstalled: settings.markGameInstalled,
+      openGame: GameLauncher.open,
+    ),
+    // The sign-in service starts after the repository, so it is looked up
+    // when the token is needed.
+    api: HttpWalletApi(
+      url: AppConfig.walletApiUrl,
+      idToken: () => Get.find<AuthService>().idToken(),
+    ),
+  );
+  Get.put<TaskRepository>(server, permanent: true);
   final auth = await Get.putAsync(() => AuthService().init(), permanent: true);
   Get.put<PaymentApi>(
     MojpayApi(
@@ -96,13 +83,13 @@ Future<void> _initServices() async {
     loadPlans: FirestoreData.plans,
     membershipOf: FirestoreData.membership,
   );
-  await Future.wait([plans.loadCatalog(), ?server?.loadGames()]);
+  await Future.wait([plans.loadCatalog(), server.loadGames()]);
   // The repository first: it forgets the last player's plan.
-  server?.followUser(auth.currentUser?.uid);
+  server.followUser(auth.currentUser?.uid);
   plans.followUser(auth.currentUser?.uid);
 
   ever(auth.firebaseUser, (user) {
-    server?.followUser(user?.uid);
+    server.followUser(user?.uid);
     plans.followUser(user?.uid);
   });
 }

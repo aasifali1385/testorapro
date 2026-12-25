@@ -4,23 +4,18 @@ A Flutter app where players earn small rewards by reaching goals in games:
 play for 5 minutes, clear levels, collect in-game currency, keep a daily
 streak and so on.
 
-There are two builds:
+Games, plans, progress and the wallet are in Firebase (project `testorapro`),
+and everything that moves money is done by the server in `server/`, which runs
+on Vercel. See [Going live](#going-live).
 
-- **The real app** (the default). Games, plans, progress and the wallet are in
-  Firebase (project `testorapro`), and everything that moves money is done by
-  the server in `server/`, which runs on Vercel. See [Going live](#going-live).
-- **The demo** (`--dart-define=DEMO=true`). Games, progress and the wallet are
-  simulated and saved on the device. It writes nothing to the database.
-
-Goal progress is not tracked yet: in the real app a goal can be started but
+Goal progress is not tracked yet: a goal can be started but
 not completed, so no reward can be claimed until tracking is added (or you set
 a player's progress yourself with `python server/admin.py progress ...`).
 
 ## Features
 
 - **Onboarding**: three animated intro pages, shown once.
-- **Sign-in**: Google sign-in through Firebase Auth, or a guest mode
-  (demo builds only).
+- **Sign-in**: Google sign-in through Firebase Auth.
 - **Home**:
   - Wallet card with a counting balance and a bar showing progress to the
     ₹30 withdrawal minimum.
@@ -46,7 +41,8 @@ a player's progress yourself with `python server/admin.py progress ...`).
 
   Plans never renew by themselves. Moving up charges the full price and starts
   a new month and a new limit. Check-in bonuses don't count towards the limit.
-  Prices and rates are in `lib/app/data/demo/demo_plans.dart`.
+  Prices and rates are in Firestore, with a built-in copy in
+  `lib/app/data/default_plans.dart` for when it can't be reached.
 - **Refer & earn**: every player has a 6-character invite code and a link,
   `https://<site>/invite?ref=CODE`, shared by WhatsApp or copied. When an
   invited friend claims their first goal, the friend gets ₹5 and the inviter
@@ -55,8 +51,7 @@ a player's progress yourself with `python server/admin.py progress ...`).
   sign-up. Rules are in `lib/app/data/models/referral.dart`.
 - **Wallet**: transactions grouped by day, and a UPI withdrawal sheet that
   checks the UPI ID format.
-- **Profile**: stats, English / हिन्दी, reset the demo, replay the intro,
-  sign out.
+- **Profile**: stats, English / हिन्दी, sign out.
 
 ### Before charging for plans
 
@@ -88,7 +83,6 @@ Buying a plan opens a payment page that shows only a QR code. The server is
   goal".
 - The server must use a service account of the same Firebase project as the
   app (`testorapro`), or it refuses every sign-in with 401.
-- Guests have no Firebase sign-in, so they must sign in with Google to pay.
 
 Before a real launch:
 
@@ -111,14 +105,10 @@ installs, ratings or reviews can get a publisher's game filtered or removed.
 
 ```sh
 flutter pub get
-flutter run                              # the real app
-flutter run --dart-define=DEMO=true      # the demo
+flutter run
 flutter test
 flutter analyze
 ```
-
-`AppConfig.isDemo` (in `lib/app/config/app_config.dart`) is read from the
-`DEMO` build flag and is `false` by default.
 
 ## Going live
 
@@ -270,13 +260,12 @@ lib/app/
   config/         build flags
   core/           theme, translations (en, hi), utils, shared widgets, mixins
   data/
+    default_plans.dart  the built-in plans
     models/       GameOffer, Plan, Referrals, PlayerProgress, WalletTransaction
-    demo/         sample game catalogue and plans
-    repositories/ TaskRepository interface, ServerTaskRepository (the real
-                  app) and DemoTaskRepository
+    repositories/ TaskRepository interface and ServerTaskRepository
     services/     AuthService, SettingsService (get_storage), FirestoreData,
                   WalletApi and PaymentApi (the server), PlanSync
-  middlewares/    auth, guest and "game exists" route guards
+  middlewares/    sign-in and "game exists" route guards
   modules/<feature>/{bindings,controllers,views}
   routes/         named routes and pages
 ```
@@ -287,11 +276,11 @@ lib/app/
   `WatchesProgress`, which mirrors `TaskRepository.changes` into an
   `Rx<PlayerProgress>`.
 - **`TaskRepository`** is plain Dart with no GetX types. `main.dart` registers
-  `ServerTaskRepository` (Firestore and the wallet server) or, in the demo,
-  `DemoTaskRepository`. Controllers and views are the same for both.
+  `ServerTaskRepository` (Firestore and the wallet server). Tests use
+  `FakeTaskRepository` in `test/support/`.
 - **`PlayerProgress`** is immutable and holds the rules: goal status, plan
   rates and limits, wallet balance and the check-in streak. It is covered by unit tests in
-  `test/demo_test.dart`.
+  `test/progress_test.dart`.
 
 ## Translations
 

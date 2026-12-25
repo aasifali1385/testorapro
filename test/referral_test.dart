@@ -1,21 +1,19 @@
-import 'dart:convert';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:testora/app/core/translations/app_translations.dart';
 import 'package:testora/app/core/utils/invite_link.dart';
-import 'package:testora/app/data/demo/demo_games.dart';
 import 'package:testora/app/data/models/game_offer.dart';
-import 'package:testora/app/data/models/player_progress.dart';
 import 'package:testora/app/data/models/referral.dart';
 import 'package:testora/app/data/models/wallet_transaction.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
 import 'package:testora/app/modules/refer/bindings/refer_binding.dart';
 import 'package:testora/app/modules/refer/views/refer_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
+
+import 'support/fake_task_repository.dart';
+import 'support/test_games.dart';
 
 void main() {
   group('invite codes', () {
@@ -38,28 +36,16 @@ void main() {
       expect(Referrals.parse('ABCD10'), isNull, reason: '1 and 0 are unused');
       expect(Referrals.parse('https://x.in/?ref='), isNull);
     });
-
-    test('new codes are valid', () {
-      final random = Random(1);
-      for (var i = 0; i < 50; i++) {
-        final code = Referrals.newCode(random);
-        expect(Referrals.parse(code), code);
-      }
-    });
   });
 
-  group('DemoTaskRepository referrals', () {
+  group('referrals', () {
     late DateTime now;
-    late DemoTaskRepository repo;
-    final game = demoGames.firstWhere((g) => g.id == 'word-garden');
+    late FakeTaskRepository repo;
+    final game = testGames.firstWhere((g) => g.id == 'word-garden');
 
     setUp(() {
       now = DateTime(2026, 12, 18, 10);
-      repo = DemoTaskRepository(
-        delay: Duration.zero,
-        clock: () => now,
-        random: Random(7),
-      );
+      repo = FakeTaskRepository(clock: () => now);
     });
 
     Referrals r() => repo.progress.referrals;
@@ -81,11 +67,6 @@ void main() {
         return e.problem;
       }
     }
-
-    test('every player gets a code of their own', () {
-      expect(Referrals.parse(r().myCode), r().myCode);
-      expect(r().signedUpAt, isNotNull);
-    });
 
     test('a code is checked before it is used', () async {
       expect(await use('nope'), CodeProblem.invalid);
@@ -126,66 +107,24 @@ void main() {
       expect(repo.progress.transactions.length, count + 1);
     });
 
-    test('friends pay the inviter when they finish a goal', () async {
-      await repo.demoFriendJoins();
-      final friend = r().friends.single;
-      expect(friend.qualified, isFalse);
-
-      final tx = await repo.demoFriendFinishesGoal(friend.id);
-      expect(tx!.amount, Referrals.inviterReward);
-      expect(tx.title, friend.name);
-      expect(r().friends.single.qualified, isTrue);
-      expect(r().earned, Referrals.inviterReward);
-      expect(
-        await repo.demoFriendFinishesGoal(friend.id),
-        isNull,
-        reason: 'paid once',
+    test('only friends rewarded this month count towards the cap', () {
+      ReferralFriend friend(DateTime? at, int reward) => ReferralFriend(
+        id: '$at-$reward',
+        name: 'Priya',
+        joinedAt: DateTime(2026, 11),
+        qualifiedAt: at,
+        reward: reward,
       );
-    });
-
-    test('only ${Referrals.monthlyRewardCap} friends a month pay', () async {
-      for (var i = 0; i <= Referrals.monthlyRewardCap; i++) {
-        await repo.demoFriendJoins();
-        final id = r().friends.first.id;
-        final tx = await repo.demoFriendFinishesGoal(id);
-        if (i < Referrals.monthlyRewardCap) {
-          expect(tx, isNotNull, reason: 'friend ${i + 1}');
-        } else {
-          expect(tx, isNull);
-          expect(r().friends.first.qualified, isTrue);
-        }
-      }
-      expect(r().rewardedIn(now), Referrals.monthlyRewardCap);
-
-      now = DateTime(2027, 1, 2);
-      expect(r().rewardFor(now), Referrals.inviterReward);
-    });
-
-    test('referrals survive a JSON round trip and a restart', () async {
-      String? saved;
-      repo = DemoTaskRepository(
-        delay: Duration.zero,
-        clock: () => now,
-        onSave: (json) => saved = json,
+      final referrals = Referrals(
+        friends: [
+          friend(null, 0),
+          friend(DateTime(2026, 12, 5), 10),
+          friend(DateTime(2026, 12, 6), 0),
+          friend(DateTime(2026, 11, 30), 10),
+        ],
       );
-      await repo.useReferralCode('FRND22');
-      await repo.demoFriendJoins();
-      final copy = PlayerProgress.fromJson(
-        jsonDecode(saved!) as Map<String, dynamic>,
-      );
-      expect(copy.toJson(), repo.progress.toJson());
-      final restored = DemoTaskRepository(savedJson: saved, clock: () => now);
-      expect(restored.progress.referrals.myCode, r().myCode);
-    });
-
-    test('progress saved before referrals existed gets a code', () {
-      final old = DemoTaskRepository.sampleProgress(now).toJson()
-        ..remove('referrals');
-      final restored = DemoTaskRepository(
-        savedJson: jsonEncode(old),
-        clock: () => now,
-      );
-      expect(restored.progress.referrals.myCode, isNotEmpty);
+      expect(referrals.rewardedIn(DateTime(2026, 12, 18)), 1);
+      expect(referrals.earned, 20);
     });
   });
 
@@ -195,7 +134,7 @@ void main() {
     final now = DateTime(2026, 12, 18, 10);
     Get.testMode = true;
     addTearDown(Get.reset);
-    final repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+    final repo = FakeTaskRepository(clock: () => now);
     Get.put<TaskRepository>(repo);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -255,18 +194,25 @@ void main() {
 
     await tester.pump(const Duration(seconds: 5));
     await settle();
-    await tester.tap(find.text('Add demo friend'));
+    // The server sends the friend, first waiting and then rewarded.
+    repo.setFriends([ReferralFriend(id: 'f1', name: 'Priya', joinedAt: now)]);
     await settle();
     expect(find.text('Waiting for their first goal'), findsOneWidget);
-    await tester.ensureVisible(find.text('Finish goal'));
+    repo.setFriends([
+      ReferralFriend(
+        id: 'f1',
+        name: 'Priya',
+        joinedAt: now,
+        qualifiedAt: now,
+        reward: Referrals.inviterReward,
+      ),
+    ]);
     await settle();
-    await tester.tap(find.text('Finish goal'));
-    await settle();
-    expect(find.text('Friend bonus!'), findsOneWidget);
+    expect(find.text('Waiting for their first goal'), findsNothing);
     expect(find.text('₹10 earned'), findsOneWidget);
     expect(find.text('1/10'), findsOneWidget);
 
-    // Let the popup and snackbars finish before the test ends.
+    // Let the snackbars finish before the test ends.
     await tester.pump(const Duration(seconds: 5));
     await settle();
   });

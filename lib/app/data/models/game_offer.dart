@@ -97,9 +97,9 @@ class GameOffer {
     required this.sizeMb,
     required this.color,
     required this.goals,
+    required this.storeUrl,
     this.featured = false,
     this.tag,
-    this.storeUrl,
   });
 
   /// The first step of every game. It isn't saved in the database: the app
@@ -171,8 +171,8 @@ class GameOffer {
 
   /// The game's Play Store page, opened by "Install" when the game isn't on
   /// the phone. A Play Store search for its name when the database has no
-  /// link. Null in the demo.
-  final String? storeUrl;
+  /// link.
+  final String storeUrl;
 
   /// Goals that pay a reward (everything except installing).
   Iterable<GameGoal> get rewardGoals =>

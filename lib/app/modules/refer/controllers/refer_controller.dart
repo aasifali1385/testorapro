@@ -7,21 +7,12 @@ import '../../../core/mixins/watches_progress.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/invite_link.dart';
 import '../../../core/utils/money.dart';
-import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/invite_code_field.dart';
 import '../../../data/models/referral.dart';
-import '../../../data/repositories/task_repository.dart';
 
 /// Refer and earn: share your code, follow invited friends, and add the code
 /// you were invited with.
 class ReferController extends GetxController with WatchesProgress {
-  /// Set to show the reward popup.
-  final Rxn<Reward> reward = Rxn<Reward>();
-
-  /// Friend with a demo action in flight.
-  final RxnString busyFriendId = RxnString();
-  final RxBool addingFriend = false.obs;
-
   Referrals get referrals => progress.value.referrals;
   String get code => referrals.myCode;
   String get link => InviteLink.web(code);
@@ -31,12 +22,6 @@ class ReferController extends GetxController with WatchesProgress {
 
   String get inviterReward => formatRupees(Referrals.inviterReward);
   String get welcomeBonus => formatRupees(Referrals.welcomeBonus);
-
-  /// DEMO tools are only offered by the demo repository.
-  DemoTaskRepository? get _demo => repository is DemoTaskRepository
-      ? repository as DemoTaskRepository
-      : null;
-  bool get hasDemoTools => _demo != null;
 
   String get _message => 'refer.message'.trParams({
     'code': code,
@@ -81,46 +66,6 @@ class ReferController extends GetxController with WatchesProgress {
     } catch (e, st) {
       debugPrint('Applying an invite code failed: $e\n$st');
       return 'common.try_again'.tr;
-    }
-  }
-
-  Future<void> demoAddFriend() async {
-    final demo = _demo;
-    if (demo == null || addingFriend.value) return;
-    addingFriend.value = true;
-    try {
-      await demo.demoFriendJoins();
-    } finally {
-      addingFriend.value = false;
-    }
-  }
-
-  Future<void> demoFriendFinishesGoal(ReferralFriend friend) async {
-    final demo = _demo;
-    if (demo == null || busyFriendId.value != null) return;
-    busyFriendId.value = friend.id;
-    try {
-      final tx = await demo.demoFriendFinishesGoal(friend.id);
-      syncProgress();
-      if (tx == null) {
-        AppSnackbar.info(
-          'refer.capped_body'.trParams({
-            'cap': '${Referrals.monthlyRewardCap}',
-          }),
-          title: 'refer.status_capped'.tr,
-        );
-        return;
-      }
-      reward.value = Reward(
-        title: 'refer.friend_reward_title'.tr,
-        amount: tx.amount,
-        caption: 'refer.friend_reward_caption'.trParams({'name': friend.name}),
-        note: 'reward.added'.trParams({
-          'balance': formatRupees(progress.value.balance),
-        }),
-      );
-    } finally {
-      busyFriendId.value = null;
     }
   }
 }

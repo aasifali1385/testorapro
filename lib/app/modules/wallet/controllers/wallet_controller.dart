@@ -41,7 +41,7 @@ class WalletController extends GetxController with WatchesProgress {
     return null;
   }
 
-  /// DEMO: simulated payout; no money moves.
+  /// Asks the server to pay out the whole balance.
   Future<bool> withdraw(String upiId) async {
     if (withdrawing.value || !canWithdraw) return false;
     withdrawing.value = true;

@@ -142,7 +142,7 @@ void main() {
 
   /// The player installed the game and reached the first goal's target.
   Future<void> readyToClaim() async {
-    db.onPhone.add(game().storeUrl!);
+    db.onPhone.add(game().storeUrl);
     await repository.start(game(), game().installGoal);
     db.goals.add([
       {'gameId': 'dragon', 'goalId': 'play', 'started': true, 'value': 5},
@@ -187,7 +187,7 @@ void main() {
       GoalStatus.locked,
     );
 
-    db.onPhone.add(game().storeUrl!);
+    db.onPhone.add(game().storeUrl);
     await repository.start(game(), game().installGoal);
     expect(repository.progress.isInstalled(game()), isTrue);
     expect(db.noted, {'dragon'});
@@ -205,7 +205,7 @@ void main() {
   });
 
   test('starting a goal is saved and shown at once', () async {
-    db.onPhone.add(game().storeUrl!);
+    db.onPhone.add(game().storeUrl);
     await repository.start(game(), game().installGoal);
 
     await repository.start(game(), goal('play'));

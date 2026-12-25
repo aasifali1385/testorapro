@@ -1,49 +1,25 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testora/app/core/utils/money.dart';
-import 'package:testora/app/data/demo/demo_games.dart';
-import 'package:testora/app/data/demo/demo_plans.dart';
+import 'package:testora/app/data/default_plans.dart';
 import 'package:testora/app/data/models/game_offer.dart';
 import 'package:testora/app/data/models/plan.dart';
 import 'package:testora/app/data/models/player_progress.dart';
 import 'package:testora/app/data/models/wallet_transaction.dart';
-import 'package:testora/app/data/repositories/task_repository.dart';
 import 'package:testora/app/modules/wallet/controllers/wallet_controller.dart';
 
+import 'support/fake_task_repository.dart';
+import 'support/test_games.dart';
+
 void main() {
-  group('demo catalog', () {
-    test('every game starts with a free install goal', () {
-      for (final game in demoGames) {
-        expect(game.goals.first.kind, GoalKind.install, reason: game.id);
-        expect(game.installGoal.reward, 0, reason: game.id);
-        expect(game.rewardGoalCount, greaterThan(0), reason: game.id);
-      }
-    });
-
-    test('ids are unique and no goal pays for a store rating', () {
-      expect(demoGames.map((g) => g.id).toSet().length, demoGames.length);
-      for (final game in demoGames) {
-        final ids = game.goals.map((g) => g.id).toList();
-        expect(ids.toSet().length, ids.length, reason: game.id);
-        for (final goal in game.goals) {
-          final title = goal.title.toLowerCase();
-          expect(title, isNot(contains('rating')));
-          expect(title, isNot(contains('review')));
-        }
-      }
-    });
-  });
-
-  group('DemoTaskRepository goals', () {
-    late DemoTaskRepository repo;
+  group('goals', () {
+    late FakeTaskRepository repo;
     late DateTime now;
-    final game = demoGames.firstWhere((g) => g.id == 'word-garden');
+    final game = testGames.firstWhere((g) => g.id == 'word-garden');
     final levels = game.goals[1]; // Clear 3 levels, ₹3.
 
     setUp(() {
       now = DateTime(2026, 12, 1, 10);
-      repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+      repo = FakeTaskRepository(clock: () => now);
     });
 
     PlayerProgress p() => repo.progress;
@@ -113,7 +89,7 @@ void main() {
       expect(() => repo.checkProgress(game, goals[1]), throwsStateError);
 
       // Other games keep their own daily goal.
-      final other = demoGames.firstWhere((g) => g.id == 'sky-racer');
+      final other = testGames.firstWhere((g) => g.id == 'sky-racer');
       await repo.start(other, other.installGoal);
       expect(
         p().statusOf(other, other.rewardGoals.first, now),
@@ -134,23 +110,6 @@ void main() {
         const Duration(hours: 5, minutes: 30),
       );
     });
-
-    test('progress is saved and restored', () async {
-      String? saved;
-      repo = DemoTaskRepository(
-        delay: Duration.zero,
-        onSave: (json) => saved = json,
-      );
-      await repo.start(game, game.installGoal);
-      final restored = DemoTaskRepository(savedJson: saved);
-      expect(restored.progress.isInstalled(game), isTrue);
-      expect(restored.progress.balance, repo.progress.balance);
-    });
-
-    test('corrupt saved data falls back to the sample', () {
-      final restored = DemoTaskRepository(savedJson: '{not json');
-      expect(restored.progress.isInstalled(demoGames.first), isTrue);
-    });
   });
 
   group('daily check-in', () {
@@ -158,7 +117,7 @@ void main() {
 
     test('pays once a day and grows the streak', () async {
       var now = day1;
-      final repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+      final repo = FakeTaskRepository(clock: () => now);
       final start = repo.progress.balance;
 
       final first = await repo.checkIn();
@@ -191,26 +150,28 @@ void main() {
   });
 
   group('plans', () {
-    final starter = demoPlans[0], silver = demoPlans[1], gold = demoPlans[2];
-    final game = demoGames.firstWhere((g) => g.id == 'word-garden');
+    final starter = defaultPlans[0],
+        silver = defaultPlans[1],
+        gold = defaultPlans[2];
+    final game = testGames.firstWhere((g) => g.id == 'word-garden');
     final levels = game.goals[1]; // Clear 3 levels, normally ₹3.
     late DateTime now;
-    late DemoTaskRepository repo;
+    late FakeTaskRepository repo;
 
     setUp(() {
       now = DateTime(2026, 12, 12, 10);
-      repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+      repo = FakeTaskRepository(clock: () => now);
     });
 
     PlayerProgress p() => repo.progress;
 
     /// Plays every goal of every game, one round of games per day.
     Future<void> playEverything() async {
-      for (final g in demoGames) {
+      for (final g in testGames) {
         if (!p().isInstalled(g)) await repo.start(g, g.installGoal);
       }
       for (var day = 0; day < 6; day++) {
-        for (final g in demoGames) {
+        for (final g in testGames) {
           final goal = p().currentGoal(g);
           if (goal == null || p().doneToday(g, now)) continue;
           while (p().statusOf(g, goal, now) != GoalStatus.completed) {
@@ -223,12 +184,15 @@ void main() {
     }
 
     test('cost more, pay more, and cap earnings at 2x the price', () {
-      for (var i = 0; i < demoPlans.length; i++) {
-        final plan = demoPlans[i];
+      for (var i = 0; i < defaultPlans.length; i++) {
+        final plan = defaultPlans[i];
         expect(plan.earnLimit, plan.price * 2);
         if (i == 0) continue;
-        expect(plan.price, greaterThan(demoPlans[i - 1].price));
-        expect(plan.rewardPercent, greaterThan(demoPlans[i - 1].rewardPercent));
+        expect(plan.price, greaterThan(defaultPlans[i - 1].price));
+        expect(
+          plan.rewardPercent,
+          greaterThan(defaultPlans[i - 1].rewardPercent),
+        );
       }
     });
 
@@ -292,7 +256,7 @@ void main() {
       expect(p().totalFor(game, now), 6 + 24 + 36);
     });
 
-    for (final plan in demoPlans) {
+    for (final plan in defaultPlans) {
       test(
         '${plan.name}: tasks can fill the limit but never pass it',
         () async {
@@ -301,7 +265,7 @@ void main() {
           expect(p().earnedInPeriod(now), plan.earnLimit);
 
           // What is left stays unclaimed instead of paying ₹0.
-          final waiting = demoGames.firstWhere((g) => !p().isFinished(g));
+          final waiting = testGames.firstWhere((g) => !p().isFinished(g));
           final goal = p().currentGoal(waiting)!;
           expect(p().statusOf(waiting, goal, now), GoalStatus.completed);
           expect(p().readyToClaim(waiting, now), 0);
@@ -309,21 +273,12 @@ void main() {
         },
       );
     }
-
-    test('the membership survives a JSON round trip', () async {
-      await repo.joinPlan(gold);
-      final copy = PlayerProgress.fromJson(
-        jsonDecode(jsonEncode(p().toJson())) as Map<String, dynamic>,
-      );
-      expect(copy.toJson(), p().toJson());
-      expect(copy.activePlan(now)!.planId, 'gold');
-    });
   });
 
   group('withdrawal', () {
     test('needs the minimum and takes the whole balance', () async {
       var now = DateTime(2026, 12, 1, 10);
-      final repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+      final repo = FakeTaskRepository(clock: () => now);
       expect(repo.progress.canWithdraw, isFalse);
       expect(() => repo.withdraw('me@upi'), throwsStateError);
 
@@ -354,26 +309,6 @@ void main() {
       expect(WalletController.validateUpi('not-an-id'), isNotNull);
       expect(WalletController.validateUpi('a@1'), isNotNull);
     });
-  });
-
-  test('PlayerProgress survives a JSON round trip', () {
-    final p = DemoTaskRepository.sampleProgress(DateTime(2026, 12, 9));
-    final copy = PlayerProgress.fromJson(
-      jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>,
-    );
-    expect(copy.balance, p.balance);
-    expect(copy.transactions.length, p.transactions.length);
-    expect(copy.goalsClaimed(demoGames.first), 2);
-    expect(copy.toJson(), p.toJson(), reason: 'claim dates survive too');
-  });
-
-  test('the sample has today\'s goal open in the first game', () {
-    final now = DateTime(2026, 12, 9, 10);
-    final p = DemoTaskRepository.sampleProgress(now);
-    final game = demoGames.first;
-    expect(p.doneToday(game, now), isFalse);
-    final current = p.currentGoal(game)!;
-    expect(p.statusOf(game, current, now), GoalStatus.inProgress);
   });
 
   test('formatRupees uses Indian digit grouping', () {

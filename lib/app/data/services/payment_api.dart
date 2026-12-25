@@ -49,7 +49,7 @@ enum OrderState { pending, paid, expired }
 
 /// Why the QR code could not be loaded.
 ///
-/// [notSignedIn] is a guest with no sign-in to send; [rejected] is a sign-in
+/// [notSignedIn] is a player who isn't signed in; [rejected] is a sign-in
 /// the server would not accept; [tooMany] is too many unpaid orders at once.
 enum PaymentFailureKind { notSignedIn, rejected, tooMany, network, server }
 

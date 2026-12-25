@@ -43,7 +43,7 @@ abstract final class AppPages {
       name: Routes.login,
       page: () => const LoginView(),
       binding: LoginBinding(),
-      middlewares: [GuestMiddleware()],
+      middlewares: [SignedOutMiddleware()],
     ),
     GetPage(
       name: Routes.home,

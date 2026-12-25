@@ -1,9 +1,10 @@
-import '../models/game_offer.dart';
+import 'package:testora/app/data/models/game_offer.dart';
 
-/// Placeholder catalog for the demo. The games and publishers are made up;
-/// a real build would load offers from a publisher or offerwall network.
-const List<GameOffer> demoGames = [
+/// Made-up games for the tests.
+const List<GameOffer> testGames = [
   GameOffer(
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.test.dragon_keep',
     id: 'dragon-keep',
     name: 'Dragon Keep',
     publisher: 'Emberforge Studio',
@@ -65,6 +66,8 @@ const List<GameOffer> demoGames = [
     ],
   ),
   GameOffer(
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.test.pixel_farm',
     id: 'pixel-farm',
     name: 'Pixel Farm Tycoon',
     publisher: 'Lumen Games',
@@ -113,6 +116,8 @@ const List<GameOffer> demoGames = [
     ],
   ),
   GameOffer(
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.test.word_garden',
     id: 'word-garden',
     name: 'Word Garden',
     publisher: 'Quill & Leaf',
@@ -152,6 +157,8 @@ const List<GameOffer> demoGames = [
     ],
   ),
   GameOffer(
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.test.sky_racer',
     id: 'sky-racer',
     name: 'Sky Racer 3D',
     publisher: 'Bluefin Interactive',
@@ -190,6 +197,8 @@ const List<GameOffer> demoGames = [
     ],
   ),
   GameOffer(
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.test.bubble_island',
     id: 'bubble-island',
     name: 'Bubble Pop Island',
     publisher: 'Coral Bay Games',
@@ -229,6 +238,8 @@ const List<GameOffer> demoGames = [
     ],
   ),
   GameOffer(
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.test.street_cricket',
     id: 'street-cricket',
     name: 'Street Cricket Pro',
     publisher: 'Boundary Labs',

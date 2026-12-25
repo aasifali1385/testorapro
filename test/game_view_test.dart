@@ -1,11 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:testora/app/core/translations/app_translations.dart';
 import 'package:testora/app/core/widgets/celebration.dart';
-import 'package:testora/app/data/demo/demo_games.dart';
 import 'package:testora/app/data/models/player_progress.dart';
 import 'package:testora/app/data/models/wallet_transaction.dart';
 import 'package:testora/app/data/repositories/task_repository.dart';
@@ -13,15 +10,16 @@ import 'package:testora/app/modules/game/bindings/game_binding.dart';
 import 'package:testora/app/modules/game/views/game_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
 
+import 'support/fake_task_repository.dart';
+import 'support/test_games.dart';
+
 void main() {
   late DateTime now;
 
   setUp(() {
     now = DateTime(2026, 12, 1, 23, 50);
     Get.testMode = true;
-    Get.put<TaskRepository>(
-      DemoTaskRepository(delay: Duration.zero, clock: () => now),
-    );
+    Get.put<TaskRepository>(FakeTaskRepository(clock: () => now));
   });
 
   tearDown(Get.reset);
@@ -138,7 +136,7 @@ void main() {
   /// Opens Word Garden with its ₹3 goal reached and [earned] already
   /// paid this month, without a plan (₹50 limit).
   Future<void> openNearLimit(WidgetTester tester, int earned) async {
-    final game = demoGames.firstWhere((g) => g.id == 'word-garden');
+    final game = testGames.firstWhere((g) => g.id == 'word-garden');
     final progress = const PlayerProgress()
         .withGoal(
           game,
@@ -159,11 +157,7 @@ void main() {
           ),
         );
     Get.replace<TaskRepository>(
-      DemoTaskRepository(
-        savedJson: jsonEncode(progress.toJson()),
-        delay: Duration.zero,
-        clock: () => now,
-      ),
+      FakeTaskRepository(progress: progress, clock: () => now),
     );
     tester.view.physicalSize = const Size(1080, 3600);
     tester.view.devicePixelRatio = 3;

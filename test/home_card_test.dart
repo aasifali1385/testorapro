@@ -9,6 +9,8 @@ import 'package:testora/app/data/services/settings_service.dart';
 import 'package:testora/app/modules/home/bindings/home_binding.dart';
 import 'package:testora/app/modules/home/views/home_view.dart';
 
+import 'support/fake_task_repository.dart';
+
 class _Auth extends GetxService implements AuthService {
   @override
   String get displayName => 'Player';
@@ -33,10 +35,7 @@ void main() {
     addTearDown(tester.view.reset);
     Get.testMode = true;
     final now = DateTime(2026, 12, 1, 12);
-    final repository = DemoTaskRepository(
-      delay: Duration.zero,
-      clock: () => now,
-    );
+    final repository = FakeTaskRepository(clock: () => now);
     Get.put<TaskRepository>(repository);
     Get.put<AuthService>(_Auth());
     Get.put<SettingsService>(_Settings());

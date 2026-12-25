@@ -31,26 +31,4 @@ class WalletTransaction {
   final int? balanceAfter;
 
   bool get isCredit => amount >= 0;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'kind': kind.name,
-    'title': title,
-    'subtitle': subtitle,
-    'amount': amount,
-    'createdAt': createdAt.toIso8601String(),
-    'balanceAfter': balanceAfter,
-  };
-
-  factory WalletTransaction.fromJson(Map<String, dynamic> json) {
-    return WalletTransaction(
-      id: json['id'] as String,
-      kind: TransactionKind.values.byName(json['kind'] as String),
-      title: json['title'] as String? ?? '',
-      subtitle: json['subtitle'] as String? ?? '',
-      amount: json['amount'] as int,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      balanceAfter: json['balanceAfter'] as int?,
-    );
-  }
 }

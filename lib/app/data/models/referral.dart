@@ -1,5 +1,3 @@
-import 'dart:math';
-
 /// Why an invite code can't be used.
 enum CodeProblem {
   /// Not a Testora Pro code.
@@ -45,33 +43,6 @@ class ReferralFriend {
   final int reward;
 
   bool get qualified => qualifiedAt != null;
-
-  ReferralFriend qualify(DateTime at, int reward) => ReferralFriend(
-    id: id,
-    name: name,
-    joinedAt: joinedAt,
-    qualifiedAt: at,
-    reward: reward,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'joinedAt': joinedAt.toIso8601String(),
-    'qualifiedAt': qualifiedAt?.toIso8601String(),
-    'reward': reward,
-  };
-
-  factory ReferralFriend.fromJson(Map<String, dynamic> json) {
-    final qualified = json['qualifiedAt'] as String?;
-    return ReferralFriend(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      joinedAt: DateTime.parse(json['joinedAt'] as String),
-      qualifiedAt: qualified == null ? null : DateTime.parse(qualified),
-      reward: json['reward'] as int? ?? 0,
-    );
-  }
 }
 
 /// Refer and earn: the player's own code, the code they joined with, and the
@@ -120,13 +91,6 @@ class Referrals {
   /// Newest first.
   final List<ReferralFriend> friends;
 
-  static String newCode(Random random) => String.fromCharCodes(
-    List.generate(
-      codeLength,
-      (_) => _alphabet.codeUnitAt(random.nextInt(_alphabet.length)),
-    ),
-  );
-
   /// Finds a code in what the player typed or pasted: the code itself, or an
   /// invite link with `?ref=CODE`. Null if there is none.
   static String? parse(String? input) {
@@ -163,53 +127,5 @@ class Referrals {
       )
       .length;
 
-  /// What the player gets if a friend qualifies at [now].
-  int rewardFor(DateTime now) =>
-      rewardedIn(now) < monthlyRewardCap ? inviterReward : 0;
-
   int get earned => friends.fold(0, (sum, f) => sum + f.reward);
-
-  Referrals copyWith({
-    String? myCode,
-    DateTime? signedUpAt,
-    String? usedCode,
-    DateTime? usedCodeAt,
-    bool? welcomeBonusPaid,
-    List<ReferralFriend>? friends,
-  }) => Referrals(
-    myCode: myCode ?? this.myCode,
-    signedUpAt: signedUpAt ?? this.signedUpAt,
-    usedCode: usedCode ?? this.usedCode,
-    usedCodeAt: usedCodeAt ?? this.usedCodeAt,
-    welcomeBonusPaid: welcomeBonusPaid ?? this.welcomeBonusPaid,
-    friends: friends ?? this.friends,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'myCode': myCode,
-    'signedUpAt': signedUpAt?.toIso8601String(),
-    'usedCode': usedCode,
-    'usedCodeAt': usedCodeAt?.toIso8601String(),
-    'welcomeBonusPaid': welcomeBonusPaid,
-    'friends': [for (final f in friends) f.toJson()],
-  };
-
-  factory Referrals.fromJson(Map<String, dynamic> json) {
-    DateTime? date(String key) {
-      final value = json[key] as String?;
-      return value == null ? null : DateTime.parse(value);
-    }
-
-    return Referrals(
-      myCode: json['myCode'] as String? ?? '',
-      signedUpAt: date('signedUpAt'),
-      usedCode: json['usedCode'] as String?,
-      usedCodeAt: date('usedCodeAt'),
-      welcomeBonusPaid: json['welcomeBonusPaid'] as bool? ?? false,
-      friends: [
-        for (final f in json['friends'] as List<dynamic>? ?? const [])
-          ReferralFriend.fromJson(f as Map<String, dynamic>),
-      ],
-    );
-  }
 }

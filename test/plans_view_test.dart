@@ -13,6 +13,8 @@ import 'package:testora/app/modules/plans/bindings/plans_binding.dart';
 import 'package:testora/app/modules/plans/views/plans_view.dart';
 import 'package:testora/app/routes/app_pages.dart';
 
+import 'support/fake_task_repository.dart';
+
 /// Stands in for the payment server.
 class FakePaymentApi implements PaymentApi {
   final List<Map<String, Object>> orders = [];
@@ -58,13 +60,13 @@ const untilNextCheck = Duration(seconds: 12);
 
 void main() {
   late DateTime now;
-  late DemoTaskRepository repo;
+  late FakeTaskRepository repo;
   late FakePaymentApi api;
 
   setUp(() {
     now = DateTime(2026, 12, 12, 10);
     Get.testMode = true;
-    repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+    repo = FakeTaskRepository(clock: () => now);
     Get.put<TaskRepository>(repo);
     api = FakePaymentApi();
     Get.put<PaymentApi>(api);
@@ -203,7 +205,7 @@ void main() {
     expect(find.text('50% छूट'), findsNothing);
     await tester.tap(find.text('Starter चुनें'));
     await settle(tester);
-    // A guest has no sign-in to show the payment server.
+    // Signed out: nothing to show the payment server.
     api.failWith = PaymentFailureKind.notSignedIn;
     await tester.tap(find.text('₹49 भुगतान के लिए आगे बढ़ें'));
     await settle(tester);

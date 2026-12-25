@@ -2,17 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:testora/app/data/models/plan.dart';
-import 'package:testora/app/data/repositories/task_repository.dart';
 import 'package:testora/app/data/services/plan_sync.dart';
+
+import 'support/fake_task_repository.dart';
 
 void main() {
   final now = DateTime(2026, 12, 19, 12);
-  late DemoTaskRepository repo;
+  late FakeTaskRepository repo;
   late StreamController<Map<String, dynamic>?> saved;
   final asked = <String>[];
 
   setUp(() {
-    repo = DemoTaskRepository(delay: Duration.zero, clock: () => now);
+    repo = FakeTaskRepository(clock: () => now);
     saved = StreamController.broadcast();
     asked.clear();
   });

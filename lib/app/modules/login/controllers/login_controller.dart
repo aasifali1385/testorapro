@@ -43,12 +43,6 @@ class LoginController extends GetxController {
     }
   }
 
-  /// DEMO: skip sign-in.
-  void continueAsGuest() {
-    _auth.continueAsGuest();
-    Get.offAllNamed(Routes.home);
-  }
-
   /// Keeps a typed or pasted code for after sign-in. Returns an error, or
   /// null when it was taken.
   Future<String?> setInviteCode(String text) async {

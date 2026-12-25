@@ -25,41 +25,6 @@ class GoalProgress {
   /// What the claim paid. It depends on the plan at the time, so it can differ
   /// from the goal's normal reward.
   final int? paid;
-
-  GoalProgress copyWith({
-    bool? started,
-    int? value,
-    bool? claimed,
-    DateTime? claimedAt,
-    int? paid,
-  }) {
-    return GoalProgress(
-      started: started ?? this.started,
-      value: value ?? this.value,
-      claimed: claimed ?? this.claimed,
-      claimedAt: claimedAt ?? this.claimedAt,
-      paid: paid ?? this.paid,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'started': started,
-    'value': value,
-    'claimed': claimed,
-    'claimedAt': claimedAt?.toIso8601String(),
-    'paid': paid,
-  };
-
-  factory GoalProgress.fromJson(Map<String, dynamic> json) {
-    final claimedAt = json['claimedAt'] as String?;
-    return GoalProgress(
-      started: json['started'] as bool? ?? false,
-      value: json['value'] as int? ?? 0,
-      claimed: json['claimed'] as bool? ?? false,
-      claimedAt: claimedAt == null ? null : DateTime.parse(claimedAt),
-      paid: json['paid'] as int?,
-    );
-  }
 }
 
 /// Everything the player has done: goal progress, wallet history, the daily
@@ -176,10 +141,6 @@ class PlayerProgress {
     return DateTime(local.year, local.month, local.day + 1).difference(local);
   }
 
-  PlayerProgress withGoal(GameOffer game, GameGoal g, GoalProgress value) {
-    return _copy(goals: {...goals, keyOf(game, g): value});
-  }
-
   // ---- Plans ----
 
   /// The plan running at [now], or null.
@@ -229,10 +190,6 @@ class PlayerProgress {
     return ended != null && ended.isAfter(month) ? ended : month;
   }
 
-  PlayerProgress withMembership(Membership value) => _copy(membership: value);
-
-  PlayerProgress withReferrals(Referrals value) => _copy(referrals: value);
-
   // ---- Wallet ----
 
   int get balance => transactions.fold(0, (sum, t) => sum + t.amount);
@@ -253,20 +210,6 @@ class PlayerProgress {
 
   int goalsDoneOn(DateTime day) =>
       _on(day).where((t) => t.kind == TransactionKind.goalReward).length;
-
-  /// Adds [transaction] with its running balance filled in.
-  PlayerProgress withTransaction(WalletTransaction transaction) {
-    final entry = WalletTransaction(
-      id: transaction.id,
-      kind: transaction.kind,
-      title: transaction.title,
-      subtitle: transaction.subtitle,
-      amount: transaction.amount,
-      createdAt: transaction.createdAt,
-      balanceAfter: balance + transaction.amount,
-    );
-    return _copy(transactions: [entry, ...transactions]);
-  }
 
   // ---- Daily check-in ----
 
@@ -295,29 +238,7 @@ class PlayerProgress {
   int nextCheckInReward(DateTime now) =>
       checkInRewards[nextCheckInDay(now) - 1];
 
-  PlayerProgress withCheckIn(DateTime now) {
-    return _copy(checkInStreak: streakOn(now) + 1, lastCheckIn: now);
-  }
-
   // ---- Helpers ----
-
-  PlayerProgress _copy({
-    Map<String, GoalProgress>? goals,
-    List<WalletTransaction>? transactions,
-    int? checkInStreak,
-    DateTime? lastCheckIn,
-    Membership? membership,
-    Referrals? referrals,
-  }) {
-    return PlayerProgress(
-      goals: goals ?? this.goals,
-      transactions: transactions ?? this.transactions,
-      checkInStreak: checkInStreak ?? this.checkInStreak,
-      lastCheckIn: lastCheckIn ?? this.lastCheckIn,
-      membership: membership ?? this.membership,
-      referrals: referrals ?? this.referrals,
-    );
-  }
 
   static bool _sameDay(DateTime a, DateTime b) {
     final x = a.toLocal(), y = b.toLocal();
@@ -327,37 +248,5 @@ class PlayerProgress {
   static DateTime _yesterday(DateTime now) {
     final local = now.toLocal();
     return DateTime(local.year, local.month, local.day - 1, 12);
-  }
-
-  Map<String, dynamic> toJson() => {
-    'goals': {for (final e in goals.entries) e.key: e.value.toJson()},
-    'transactions': [for (final t in transactions) t.toJson()],
-    'checkInStreak': checkInStreak,
-    'lastCheckIn': lastCheckIn?.toIso8601String(),
-    'membership': membership?.toJson(),
-    'referrals': referrals.toJson(),
-  };
-
-  factory PlayerProgress.fromJson(Map<String, dynamic> json) {
-    final goals = (json['goals'] as Map<String, dynamic>? ?? const {});
-    final last = json['lastCheckIn'] as String?;
-    final membership = json['membership'] as Map<String, dynamic>?;
-    final referrals = json['referrals'] as Map<String, dynamic>?;
-    return PlayerProgress(
-      goals: {
-        for (final e in goals.entries)
-          e.key: GoalProgress.fromJson(e.value as Map<String, dynamic>),
-      },
-      transactions: [
-        for (final t in json['transactions'] as List<dynamic>? ?? const [])
-          WalletTransaction.fromJson(t as Map<String, dynamic>),
-      ],
-      checkInStreak: json['checkInStreak'] as int? ?? 0,
-      lastCheckIn: last == null ? null : DateTime.parse(last),
-      membership: membership == null ? null : Membership.fromJson(membership),
-      referrals: referrals == null
-          ? const Referrals()
-          : Referrals.fromJson(referrals),
-    );
   }
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../demo/demo_plans.dart';
+import '../default_plans.dart';
 import '../models/game_offer.dart';
 import '../models/plan.dart';
 import '../models/player_progress.dart';
@@ -50,7 +50,7 @@ class PlayerData {
   final Future<bool> Function(GameOffer game) openGame;
 }
 
-/// The real thing: games and progress are read from the database, and
+/// Games and progress are read from the database, and
 /// everything that moves money is done by the server through [api]. The app
 /// never decides a balance.
 class ServerTaskRepository implements TaskRepository {
@@ -77,7 +77,7 @@ class ServerTaskRepository implements TaskRepository {
   final Set<String> _installed;
 
   /// The built-in plans, until the server's list arrives.
-  List<Plan> _plans = demoPlans;
+  List<Plan> _plans = defaultPlans;
 
   String? _userId;
   Future<void>? _profileMade;
@@ -499,9 +499,6 @@ class ServerTaskRepository implements TaskRepository {
     if (entry == null) throw const WalletFailure(WalletFailure.server);
     return entry;
   }
-
-  @override
-  Future<void> reset() => throw UnsupportedError('Only the demo can be reset.');
 
   void dispose() {
     for (final subscription in _following) {

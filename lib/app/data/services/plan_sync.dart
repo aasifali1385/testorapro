@@ -42,7 +42,7 @@ class PlanSync {
     }
   }
 
-  /// Follows the bought plan of [userId]; null (signed out, or a guest)
+  /// Follows the bought plan of [userId]; null (signed out)
   /// stops following.
   void followUser(String? userId) {
     _membership?.cancel();

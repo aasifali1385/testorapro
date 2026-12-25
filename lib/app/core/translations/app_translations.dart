@@ -12,11 +12,9 @@ class AppTranslations extends Translations {
 
   static const Map<String, String> en = {
     // Common
-    'common.guest': 'Guest',
     'common.player': 'Player',
     'common.today': 'Today',
     'common.yesterday': 'Yesterday',
-    'common.cancel': 'Cancel',
     'common.try_again': 'Something went wrong. Please try again.',
     'snack.error': 'Something went wrong',
     'snack.success': 'Success',
@@ -41,7 +39,6 @@ class AppTranslations extends Translations {
         'Play games, reach goals\nand earn rewards in your wallet.',
     'login.google': 'Continue with Google',
     'login.signing_in': 'Signing in...',
-    'login.guest': 'Try the demo without signing in',
     'login.terms': 'By continuing you agree to our Terms & Privacy Policy.',
     'login.failed': 'Could not sign in. Please try again.',
     'auth.unavailable':
@@ -91,7 +88,6 @@ class AppTranslations extends Translations {
     'game.install': 'Install from Play Store',
     'game.checking_install': 'Checking install...',
     'game.installed_title': 'Installed',
-    'game.installed_body': '@name is installed. Play it to complete the goals.',
     'game.all_done': 'All goals done. Great playing!',
     'game.locked': 'Install first',
     'game.upcoming': 'Coming up',
@@ -111,7 +107,6 @@ class AppTranslations extends Translations {
     'game.fair_play':
         'Progress is confirmed with the game publisher. Rewards are for '
         'playing only, never for installs, ratings or reviews.',
-    'game.demo_note': 'Demo: installs and progress are simulated.',
     'game.tracking_soon':
         'Progress tracking is being set up. Rewards open when it is ready.',
 
@@ -131,7 +126,6 @@ class AppTranslations extends Translations {
     'withdraw.upi_label': 'UPI ID',
     'withdraw.upi_required': 'Enter your UPI ID.',
     'withdraw.upi_invalid': 'That doesn\'t look like a UPI ID (name@bank).',
-    'withdraw.demo_note': 'Demo: no money is sent.',
     'withdraw.manual_note':
         'Our team checks every request and pays it by UPI. It is not instant.',
     'withdraw.confirm': 'Withdraw',
@@ -170,7 +164,6 @@ class AppTranslations extends Translations {
     'plan.terms':
         'Earnings are not guaranteed: you are paid only for tasks you finish, '
         'up to the plan limit. Plans never renew or charge you automatically.',
-    'plan.demo_note': 'Demo: payments are not checked.',
     'pay.checkout': 'Checkout',
     'pay.plan_line': '@name tester plan, 1 month',
     'pay.expires_in': 'QR code expires in @time',
@@ -264,14 +257,7 @@ class AppTranslations extends Translations {
     'refer.status_waiting': 'Waiting for their first goal',
     'refer.status_rewarded': '@amount earned',
     'refer.status_capped': 'Monthly limit reached',
-    'refer.capped_body':
-        'Only @cap friends a month earn you a reward. This one joined after '
-        'that.',
     'refer.joined_on': 'Joined @date',
-    'refer.demo_add': 'Add demo friend',
-    'refer.demo_goal': 'Finish goal',
-    'refer.friend_reward_title': 'Friend bonus!',
-    'refer.friend_reward_caption': '@name finished their first goal',
     'refer.card_title': 'Invite friends, get @reward each',
     'refer.card_body': 'Your friends get @bonus too',
     'refer.terms':
@@ -279,8 +265,6 @@ class AppTranslations extends Translations {
         'friends. Rewards follow playing, never buying a plan. Up to @cap '
         'rewarded friends a month. Fake or duplicate accounts lose their '
         'rewards.',
-    'refer.demo_note':
-        'Demo: any well-formed code is accepted, and friends are simulated.',
     'login.invited': 'Invited with code @code',
     'login.invited_body': 'You get @bonus after your first goal.',
     'login.code_sheet_body':
@@ -303,7 +287,6 @@ class AppTranslations extends Translations {
 
     // Profile
     'profile.title': 'Profile',
-    'profile.guest_mode': 'Guest mode',
     'profile.account_id': 'Account ID: @id',
     'profile.id_copied': 'Account ID copied.',
     'profile.total_earned': 'Total earned',
@@ -313,24 +296,14 @@ class AppTranslations extends Translations {
     'profile.days': '@count days',
     'profile.days_one': '1 day',
     'profile.language': 'Language',
-    'profile.demo_tools': 'Demo tools',
-    'profile.reset_title': 'Reset demo progress',
-    'profile.reset_body':
-        'This clears your wallet, plan, goals and streak and restores the sample '
-        'data.',
-    'profile.reset': 'Reset',
-    'profile.reset_done': 'Demo progress reset.',
-    'profile.replay_intro': 'Show the intro again',
     'profile.sign_out': 'Sign out',
   };
 
   static const Map<String, String> hi = {
     // Common
-    'common.guest': 'मेहमान',
     'common.player': 'खिलाड़ी',
     'common.today': 'आज',
     'common.yesterday': 'कल',
-    'common.cancel': 'रद्द करें',
     'common.try_again': 'कुछ गलत हो गया। कृपया फिर से कोशिश करें।',
     'snack.error': 'कुछ गलत हो गया',
     'snack.success': 'हो गया',
@@ -354,7 +327,6 @@ class AppTranslations extends Translations {
     'login.subtitle': 'गेम खेलें, लक्ष्य पूरे करें\nऔर वॉलेट में इनाम कमाएं।',
     'login.google': 'Google से जारी रखें',
     'login.signing_in': 'साइन इन हो रहा है...',
-    'login.guest': 'बिना साइन इन के डेमो देखें',
     'login.terms': 'जारी रखकर आप हमारी शर्तें और गोपनीयता नीति मानते हैं।',
     'login.failed': 'साइन इन नहीं हो सका। कृपया फिर से कोशिश करें।',
     'auth.unavailable':
@@ -404,8 +376,6 @@ class AppTranslations extends Translations {
     'game.install': 'Play Store से इंस्टॉल करें',
     'game.checking_install': 'इंस्टॉल जांच रहे हैं...',
     'game.installed_title': 'इंस्टॉल हो गया',
-    'game.installed_body':
-        '@name इंस्टॉल हो गया। लक्ष्य पूरे करने के लिए खेलें।',
     'game.all_done': 'सभी लक्ष्य पूरे। बहुत बढ़िया खेले!',
     'game.locked': 'पहले इंस्टॉल करें',
     'game.upcoming': 'आगे आएगा',
@@ -425,7 +395,6 @@ class AppTranslations extends Translations {
     'game.fair_play':
         'प्रगति की पुष्टि गेम पब्लिशर से होती है। इनाम सिर्फ खेलने के लिए '
         'है, इंस्टॉल, रेटिंग या रिव्यू के लिए कभी नहीं।',
-    'game.demo_note': 'डेमो: इंस्टॉल और प्रगति नकली हैं।',
     'game.tracking_soon':
         'प्रगति ट्रैकिंग तैयार की जा रही है। तैयार होते ही इनाम खुल जाएँगे।',
 
@@ -446,7 +415,6 @@ class AppTranslations extends Translations {
     'withdraw.upi_label': 'UPI ID',
     'withdraw.upi_required': 'अपनी UPI ID डालें।',
     'withdraw.upi_invalid': 'यह UPI ID नहीं लगती (name@bank)।',
-    'withdraw.demo_note': 'डेमो: कोई पैसा नहीं भेजा जाता।',
     'withdraw.manual_note':
         'हमारी टीम हर अनुरोध जाँचकर UPI से भुगतान करती है। यह तुरंत नहीं होता।',
     'withdraw.confirm': 'निकालें',
@@ -486,7 +454,6 @@ class AppTranslations extends Translations {
         'कमाई की गारंटी नहीं है: आपको सिर्फ पूरे किए गए टास्क के पैसे मिलते '
         'हैं, प्लान की सीमा तक। प्लान अपने आप रिन्यू नहीं होता और पैसे नहीं '
         'कटते।',
-    'plan.demo_note': 'डेमो: भुगतान की जांच नहीं होती।',
     'pay.checkout': 'चेकआउट',
     'pay.plan_line': '@name टेस्टर प्लान, 1 महीना',
     'pay.expires_in': 'QR कोड @time में एक्सपायर होगा',
@@ -580,12 +547,7 @@ class AppTranslations extends Translations {
     'refer.status_waiting': 'पहले लक्ष्य का इंतज़ार',
     'refer.status_rewarded': '@amount कमाए',
     'refer.status_capped': 'मासिक सीमा पूरी',
-    'refer.capped_body': 'महीने में सिर्फ @cap दोस्तों पर इनाम मिलता है। यह दोस्त उसके बाद जुड़ा।',
     'refer.joined_on': '@date को जुड़े',
-    'refer.demo_add': 'डेमो दोस्त जोड़ें',
-    'refer.demo_goal': 'लक्ष्य पूरा करें',
-    'refer.friend_reward_title': 'दोस्त का बोनस!',
-    'refer.friend_reward_caption': '@name ने अपना पहला लक्ष्य पूरा किया',
     'refer.card_title': 'दोस्तों को बुलाएं, हर एक पर @reward पाएं',
     'refer.card_body': 'आपके दोस्तों को भी @bonus मिलेंगे',
     'refer.terms':
@@ -593,8 +555,6 @@ class AppTranslations extends Translations {
         'दोस्तों पर नहीं। इनाम खेलने पर मिलता है, प्लान खरीदने पर कभी नहीं। '
         'महीने में @cap दोस्तों तक इनाम। नकली या डुप्लिकेट खातों का इनाम रद्द '
         'होगा।',
-    'refer.demo_note':
-        'डेमो: कोई भी सही बनावट वाला कोड चलता है, दोस्त नकली हैं।',
     'login.invited': 'कोड @code से बुलाया गया',
     'login.invited_body': 'पहला लक्ष्य पूरा करने पर आपको @bonus मिलेंगे।',
     'login.code_sheet_body':
@@ -617,7 +577,6 @@ class AppTranslations extends Translations {
 
     // Profile
     'profile.title': 'प्रोफ़ाइल',
-    'profile.guest_mode': 'मेहमान मोड',
     'profile.account_id': 'अकाउंट ID: @id',
     'profile.id_copied': 'अकाउंट ID कॉपी हो गया।',
     'profile.total_earned': 'कुल कमाई',
@@ -627,14 +586,6 @@ class AppTranslations extends Translations {
     'profile.days': '@count दिन',
     'profile.days_one': '1 दिन',
     'profile.language': 'भाषा',
-    'profile.demo_tools': 'डेमो टूल्स',
-    'profile.reset_title': 'डेमो प्रगति रीसेट करें',
-    'profile.reset_body':
-        'इससे आपका वॉलेट, प्लान, लक्ष्य और सिलसिला मिट जाएगा और सैंपल डेटा वापस आ '
-        'जाएगा।',
-    'profile.reset': 'रीसेट करें',
-    'profile.reset_done': 'डेमो प्रगति रीसेट हो गई।',
-    'profile.replay_intro': 'परिचय फिर से दिखाएं',
     'profile.sign_out': 'साइन आउट',
   };
 }

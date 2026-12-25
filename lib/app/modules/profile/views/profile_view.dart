@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
-import '../../../config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/animated_money.dart';
 import '../../../core/widgets/plan_status_card.dart';
@@ -66,11 +65,6 @@ class ProfileView extends GetView<ProfileController> {
                     }),
                     style: const TextStyle(fontSize: 12),
                   ),
-                ),
-              if (controller.isGuest)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Chip(label: Text('profile.guest_mode'.tr)),
                 ),
             ],
           ),
@@ -164,20 +158,6 @@ class ProfileView extends GetView<ProfileController> {
               ),
             ),
           ),
-          if (AppConfig.isDemo) ...[
-            const SizedBox(height: 24),
-            _SectionLabel('profile.demo_tools'.tr),
-            _Tile(
-              icon: Icons.restart_alt_rounded,
-              title: 'profile.reset_title'.tr,
-              onTap: controller.resetDemo,
-            ),
-            _Tile(
-              icon: Icons.slideshow_rounded,
-              title: 'profile.replay_intro'.tr,
-              onTap: controller.replayOnboarding,
-            ),
-          ],
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: controller.signOut,

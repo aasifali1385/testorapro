@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 
-import '../../../config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/invite_code_field.dart';
@@ -98,17 +96,6 @@ class LoginView extends GetView<LoginController> {
             ),
           ),
         ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.5),
-        if (kDebugMode && AppConfig.isDemo) ...[
-          const SizedBox(height: 8),
-          Obx(
-            () => TextButton(
-              onPressed: controller.isLoading.value
-                  ? null
-                  : controller.continueAsGuest,
-              child: Text('login.guest'.tr),
-            ),
-          ).animate().fadeIn(delay: 650.ms),
-        ],
         const SizedBox(height: 8),
         Text(
           'login.terms'.tr,

@@ -18,7 +18,7 @@ class AuthMiddleware extends GetMiddleware {
 }
 
 /// Keeps signed-in users away from the login page.
-class GuestMiddleware extends GetMiddleware {
+class SignedOutMiddleware extends GetMiddleware {
   @override
   RouteSettings? redirect(String? route) {
     return Get.find<AuthService>().isLoggedIn

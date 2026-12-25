@@ -7,9 +7,7 @@ class SettingsService extends GetxService {
   final GetStorage _box = GetStorage();
 
   static const _onboardingKey = 'onboardingDone';
-  static const _guestKey = 'guest';
   static const _localeKey = 'locale';
-  static const _progressKey = 'demoProgress';
   static const _inviteKey = 'pendingInviteCode';
   static const _installedKey = 'installedGames';
 
@@ -22,9 +20,6 @@ class SettingsService extends GetxService {
 
   bool get onboardingDone => _box.read<bool>(_onboardingKey) ?? false;
   set onboardingDone(bool value) => _box.write(_onboardingKey, value);
-
-  bool get isGuest => _box.read<bool>(_guestKey) ?? false;
-  set isGuest(bool value) => _box.write(_guestKey, value);
 
   /// Saved language, or English.
   Locale get locale {
@@ -54,7 +49,4 @@ class SettingsService extends GetxService {
 
   void markGameInstalled(String gameId) =>
       _box.write(_installedKey, [...installedGames, gameId]);
-
-  String? get demoProgress => _box.read<String>(_progressKey);
-  void saveDemoProgress(String json) => _box.write(_progressKey, json);
 }
