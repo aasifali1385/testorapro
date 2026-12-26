@@ -13,9 +13,9 @@ each goal counts.
 
 ## 1. Accept the link
 
-In `AndroidManifest.xml`, inside the game's main activity (add
-`android:launchMode="singleTask"` to that activity, so that a game that is
-already open gets the code too):
+In `AndroidManifest.xml`, inside the game's main activity. Also set
+`android:launchMode="singleTask"` on that activity, so that a game that is
+already open gets the code too.
 
 ```xml
 <intent-filter>
@@ -24,35 +24,45 @@ already open gets the code too):
     <category android:name="android.intent.category.BROWSABLE"/>
     <data android:scheme="testoraplay" android:host="play"/>
 </intent-filter>
+<!-- Flutter games: the link is a code, not a screen to open. -->
+<meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
 ```
 
-The link is `testoraplay://play?code=ABCDEFGH23456789`.
+The link is `testoraplay://play?code=ABCDEFGH23456789`. The game also needs the
+`INTERNET` permission in `android/app/src/main/AndroidManifest.xml`.
 
 ## 2. Report progress
 
-**Kotlin or Java:** copy [TestoraPlay.kt](TestoraPlay.kt) into the game and call
-it from the main activity:
+**Flutter:** copy [testora_play.dart](testora_play.dart) into `lib/` and add the
+packages it needs:
 
-```kotlin
-override fun onCreate(state: Bundle?) {
-    super.onCreate(state)
-    TestoraPlay.playTimeGoal = "play"   // the ID of the play-time goal
-    TestoraPlay.opened(this, intent)
-}
-override fun onNewIntent(intent: Intent) {
-    super.onNewIntent(intent)
-    TestoraPlay.opened(this, intent)
-}
-override fun onResume() { super.onResume(); TestoraPlay.resumed() }
-override fun onPause() { TestoraPlay.paused(); super.onPause() }
+```sh
+flutter pub add http package_info_plus shared_preferences app_links
 ```
 
-and wherever the player gets further:
+In `main()`, after `WidgetsFlutterBinding.ensureInitialized()`:
 
-```kotlin
-TestoraPlay.add("levels")          // cleared a level
-TestoraPlay.add("diamonds", 20)    // earned 20 diamonds
+```dart
+unawaited(TestoraPlay.instance.init(playTimeGoal: 'play')); // the ID of the play-time goal
+AppLinks().uriLinkStream.listen((link) {
+  final code = link.queryParameters['code'];
+  if (link.scheme == 'testoraplay' && code != null) {
+    TestoraPlay.instance.opened(code);
+  }
+});
 ```
+
+A game that reads the link in its own way doesn't need `app_links`; it only has
+to call `opened(code)`.
+
+Then, wherever the player gets further:
+
+```dart
+TestoraPlay.instance.add('levels');       // cleared a level
+TestoraPlay.instance.add('diamonds', 20); // earned 20 diamonds
+```
+
+Play time, saving, sending and codes that ran out are taken care of.
 
 **Anything else (Unity, Godot, ...):** read the code from the link that opened
 the game (in Unity: `Application.absoluteURL` and `Application.deepLinkActivated`)

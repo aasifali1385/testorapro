@@ -54,6 +54,14 @@ class GameView extends GetView<GameController> {
                         total: controller.goalsTotal,
                       ).animate().fadeIn().slideY(begin: 0.2),
                       const SizedBox(height: 16),
+                      _InstallButton(
+                        key: const ValueKey('install'),
+                        busy: busyId == game.installGoal.id,
+                        installed: controller.isInstalled,
+                        onPressed: busyId == null
+                            ? controller.install
+                            : null,
+                      ),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 400),
                         transitionBuilder: (child, animation) => SizeTransition(
@@ -70,15 +78,7 @@ class GameView extends GetView<GameController> {
                                 key: const ValueKey('tomorrow'),
                                 clock: controller.repository.now,
                                 onElapsed: controller.dayChanged,
-                              )
-                            : _InstallButton(
-                                key: const ValueKey('install'),
-                                busy: busyId == game.installGoal.id,
-                                installed: controller.isInstalled,
-                                onPressed: busyId == null
-                                    ? controller.install
-                                    : null,
-                              ),
+                              ) : SizedBox()
                       ),
                       if (!controller.isInstalled) ...[
                         const SizedBox(height: 10),
