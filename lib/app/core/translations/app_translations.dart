@@ -107,8 +107,12 @@ class AppTranslations extends Translations {
     'game.fair_play':
         'Progress is confirmed with the game publisher. Rewards are for '
         'playing only, never for installs, ratings or reviews.',
-    'game.tracking_soon':
-        'Progress tracking is being set up. Rewards open when it is ready.',
+    'game.after_install':
+        'Installed it? Come back here and tap the button again. It opens the '
+        'game and unlocks your goals.',
+    'game.open_from_here':
+        'Open the game from Testora Pro each day, or your progress won\'t '
+        'count.',
 
     // Wallet
     'wallet.title': 'Wallet',
@@ -395,8 +399,12 @@ class AppTranslations extends Translations {
     'game.fair_play':
         'प्रगति की पुष्टि गेम पब्लिशर से होती है। इनाम सिर्फ खेलने के लिए '
         'है, इंस्टॉल, रेटिंग या रिव्यू के लिए कभी नहीं।',
-    'game.tracking_soon':
-        'प्रगति ट्रैकिंग तैयार की जा रही है। तैयार होते ही इनाम खुल जाएँगे।',
+    'game.after_install':
+        'इंस्टॉल हो गया? यहाँ वापस आकर बटन फिर से दबाएँ। इससे गेम खुलेगा '
+        'और आपके लक्ष्य खुल जाएँगे।',
+    'game.open_from_here':
+        'हर दिन गेम Testora Pro से ही खोलें, नहीं तो आपकी प्रगति नहीं '
+        'गिनी जाएगी।',
 
     // Wallet
     'wallet.title': 'वॉलेट',

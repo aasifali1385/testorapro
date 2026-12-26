@@ -7,15 +7,16 @@ Jobs you run on your own PC. They use the real Firestore, through the
                                          left alone, so your own changes are kept.
     python admin.py seed --overwrite     The same, but replaces existing entries.
 
-    python admin.py withdrawals          The withdrawal requests waiting to be paid.
+    python admin.py withdrawals          The withdrawal requests waiting to be paid,
+                                         and which players keep reinstalling games.
     python admin.py paid <id>            You sent the money: marks the request paid.
     python admin.py reject <id> [why]    Refuses the request and puts the money back
                                          in the player's wallet.
 
     python admin.py progress <userId> <gameId> <goalId> <value>
-                                         Sets how far a player is in a goal, until
-                                         progress tracking exists. A goal can be
-                                         claimed once its value reaches its target.
+                                         Sets how far a player is in a goal, for
+                                         tests and corrections. The games report it
+                                         themselves (api/play.py).
 """
 
 import json
@@ -53,6 +54,11 @@ def withdrawals(db) -> None:
     for doc_id, w in waiting:
         when = w["createdAt"].astimezone(mojpay.PLAN_TZ).strftime("%d %b %H:%M")
         print(f"{doc_id}  Rs {w['amount']:>5}  {w['upiId']:<30}  {when}  user {w['userId']}")
+        for played in db.collection(wallet.USERS).document(w["userId"]) \
+                .collection("games").stream():
+            again = wallet.recent_reinstalls(played.to_dict().get("installs"), mojpay.now_utc())
+            if again >= wallet.REINSTALLS_TO_CHECK:
+                print(f"    check first: installed {played.id} again {again} times in 30 days")
     print(f"{len(waiting)} waiting, Rs {sum(w['amount'] for _, w in waiting)} in all")
 
 

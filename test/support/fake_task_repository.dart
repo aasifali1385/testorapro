@@ -166,6 +166,9 @@ class FakeTaskRepository implements TaskRepository {
   String _newId() => 'entry-${++_ids}';
 
   @override
+  Future<void> prepare(GameOffer game) async {}
+
+  @override
   Future<bool> start(GameOffer game, GameGoal goal) async {
     _ensureOpen(game, goal);
     final current = _progress.goal(game, goal);

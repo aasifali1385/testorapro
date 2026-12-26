@@ -34,12 +34,16 @@ abstract class TaskRepository {
   /// game per day, check-in) use this, so tests can move the clock.
   DateTime now();
 
-  /// Install the game, or start working on a goal. Throws [StateError] if
-  /// the goal isn't open today (see [PlayerProgress.statusOf]). False when
-  /// the game to install isn't on the phone, so the store must be opened.
+  /// Gets ready to open [game], so that [start] can do it at once. Browsers
+  /// only open an app right after a tap.
+  Future<void> prepare(GameOffer game);
+
+  /// Opens the game (or its store page when it isn't installed) to install it
+  /// or to work on a goal. Throws [StateError] if the goal isn't open today
+  /// (see [PlayerProgress.statusOf]). False when nothing could be opened.
   Future<bool> start(GameOffer game, GameGoal goal);
 
-  /// Ask the publisher how far the player has got. Throws [StateError] if
+  /// Ask how far the player has got. Throws [StateError] if
   /// the goal isn't open today.
   Future<void> checkProgress(GameOffer game, GameGoal goal);
 

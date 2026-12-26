@@ -19,8 +19,8 @@ class WalletFailure implements Exception {
   String toString() => 'WalletFailure($code, $detail)';
 }
 
-/// The actions that move money. Only the server can do them (see
-/// `server/api/wallet.py`); each returns the server's reply.
+/// What only the server can do: the actions that move money, and the codes to
+/// open games with (see `server/api/wallet.py`). Each returns its reply.
 abstract class WalletApi {
   /// Makes the player's profile on first sign-in. Safe to call every time.
   Future<Map<String, dynamic>> signIn();
@@ -28,6 +28,9 @@ abstract class WalletApi {
   Future<Map<String, dynamic>> claim(String gameId, String goalId);
   Future<Map<String, dynamic>> useCode(String code);
   Future<Map<String, dynamic>> withdraw(String upiId);
+
+  /// Today's `code` to open a game with, and the `day` it is for.
+  Future<Map<String, dynamic>> play(String gameId);
 }
 
 /// POSTs `{"action": ...}` with the player's Firebase ID token.
@@ -58,6 +61,10 @@ class HttpWalletApi implements WalletApi {
   @override
   Future<Map<String, dynamic>> withdraw(String upiId) =>
       _post({'action': 'withdraw', 'upiId': upiId});
+
+  @override
+  Future<Map<String, dynamic>> play(String gameId) =>
+      _post({'action': 'play', 'gameId': gameId});
 
   Future<Map<String, dynamic>> _post(Map<String, dynamic> body) async {
     final token = await idToken();

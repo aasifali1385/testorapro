@@ -98,12 +98,13 @@ class GameOffer {
     required this.color,
     required this.goals,
     required this.storeUrl,
+    this.iconUrl,
     this.featured = false,
     this.tag,
   });
 
-  /// The first step of every game. It isn't saved in the database: the app
-  /// adds it, and remembers on the phone whether it is done.
+  /// The first step of every game. It isn't saved as a goal in the database:
+  /// the app adds it, and it is done once the game was opened from the app.
   static const installStep = GameGoal(
     id: 'install',
     kind: GoalKind.install,
@@ -129,6 +130,7 @@ class GameOffer {
     final rating = data['storeRating'];
     final color = data['color'];
     final storeUrl = _text(data['storeUrl']);
+    final iconUrl = _text(data['iconUrl']);
     return GameOffer(
       id: id,
       name: name,
@@ -138,6 +140,10 @@ class GameOffer {
       sizeMb: _whole(data['sizeMb']) ?? 0,
       color: color is num ? color.toInt() : 0xFF1B8A5A,
       goals: [installStep, ...goals],
+      // Browsers and Android don't load pictures from plain http.
+      iconUrl: iconUrl != null && iconUrl.startsWith('https://')
+          ? iconUrl
+          : null,
       featured: data['featured'] == true,
       tag: GameTag.values.asNameMap()[data['tag']],
       storeUrl:
@@ -159,8 +165,11 @@ class GameOffer {
   final double storeRating;
   final int sizeMb;
 
-  /// Brand color as ARGB, used for the game's icon tile.
+  /// Brand color as ARGB, used for the game's page and its icon tile.
   final int color;
+
+  /// The picture shown as the game's icon. Null shows a tile with [initials].
+  final String? iconUrl;
   final List<GameGoal> goals;
 
   /// Shown in the Home carousel.
@@ -173,6 +182,20 @@ class GameOffer {
   /// the phone. A Play Store search for its name when the database has no
   /// link.
   final String storeUrl;
+
+  /// Which app [storeUrl] is for:
+  /// "https://play.google.com/store/apps/details?id=com.example.game" →
+  /// "com.example.game". Null for any other link.
+  String? get appId {
+    final uri = Uri.tryParse(storeUrl);
+    if (uri == null ||
+        uri.host != 'play.google.com' ||
+        uri.path != '/store/apps/details') {
+      return null;
+    }
+    final id = uri.queryParameters['id']?.trim() ?? '';
+    return RegExp(r'^[A-Za-z0-9_.]+$').hasMatch(id) ? id : null;
+  }
 
   /// Goals that pay a reward (everything except installing).
   Iterable<GameGoal> get rewardGoals =>

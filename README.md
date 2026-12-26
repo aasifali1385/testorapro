@@ -8,9 +8,10 @@ Games, plans, progress and the wallet are in Firebase (project `testorapro`),
 and everything that moves money is done by the server in `server/`, which runs
 on Vercel. See [Going live](#going-live).
 
-Goal progress is not tracked yet: a goal can be started but
-not completed, so no reward can be claimed until tracking is added (or you set
-a player's progress yourself with `python server/admin.py progress ...`).
+Players open a game from the app, and the game reports their progress to the
+server. Each game needs a small addition for that, see
+[docs/game-integration.md](docs/game-integration.md); until it has one, its
+goals stay locked.
 
 ## Features
 
@@ -121,6 +122,7 @@ flutter analyze
 | `users/{id}`                       | `api/wallet.py`               | balance, invite code, check-in streak              |
 | `users/{id}/transactions`          | `api/wallet.py`               | wallet history                                     |
 | `users/{id}/goals`                 | the app (`started`), the server (the rest) | progress in each goal                 |
+| `users/{id}/games`, `playCodes`    | `api/wallet.py`               | the games a player opened, and today's codes       |
 | `users/{id}/friends`, `referralCodes` | `api/wallet.py`            | invites                                            |
 | `withdrawals/{id}`                 | `api/wallet.py`, `admin.py`   | payout requests: `pending`, `paid` or `rejected`   |
 
@@ -138,21 +140,38 @@ python server/admin.py seed        # the 4 plans
 
 In the Firebase console, turn on Google sign-in and add the Vercel and web
 addresses to the authorized domains. Edit games in `games/{id}`: `name`,
-`publisher`, `genre`, `storeRating`, `sizeMb`, `color`, `featured`, `tag`
+`publisher`, `genre`, `storeRating`, `sizeMb`, `color`, `iconUrl` (see below),
+`featured`, `tag`
 (`hot`, `newGame`, `highReward`), `storeUrl` (the game's Play Store link, such
 as `https://play.google.com/store/apps/details?id=com.example.dragonkeep`),
 `active`, `order`, and `goals` (a list; each has `id`, `kind`, `title`,
 `description`, `reward`, `target`, `unit`).
 
-Installing is not a saved goal. "Install from Play Store" tries to open the
-game named in its `storeUrl`: if it opens, the app notes on the phone that the
-game is installed and the first goal unlocks; if not, it opens the store page.
-The website can't see the phone's apps, so there the button opens the store
-page and counts the game as installed without checking.
-Without a `storeUrl`, the button searches the Play Store for the game's name,
-and the Android app can't tell that it was installed, so its goals stay locked.
-Fill it in for every real game.
-The server and the database know nothing about installs.
+**Game icons.** `iconUrl` is the `https://` address of a square picture (512 x
+512, without rounded corners). Put it in `web/game-icons/` and deploy the
+website: `https://testorapro.web.app/game-icons/<name>.png`. Pictures on other
+sites only show on the website if that site allows it. Without a picture, or
+when it can't be loaded, the icon is the game's initials on its `color`.
+
+**Opening games.** "Install from Play Store" and "Start" open the game named in
+its `storeUrl` with the link `testoraplay://play?code=...`, or its store page
+when it isn't installed. The code comes from the server, belongs to one player
+and one game, and works until midnight in India. The game sends it to
+`POST /api/play` with the player's progress, and only then does it count as
+installed: the tick appears and the goals open.
+
+- Every game needs its real `storeUrl`, and the addition in
+  [docs/game-integration.md](docs/game-integration.md). Without them the button
+  only opens the store, and the goals stay locked.
+- Give the developer the IDs of the goals in `games/{id}`. The order matters:
+  only the first goal that isn't claimed counts.
+- On the website this works in Android browsers. On a computer or an iPhone the
+  button opens the store page.
+- The server never counts more minutes than have passed since the game was
+  opened. Other numbers are the game's word, so agree on them with the
+  publisher.
+- `admin.py withdrawals` points out players who installed the same game again
+  3 times or more in 30 days. A new phone counts too, so look before refusing.
 
 **2. Vercel** (a new project whose root directory is `server`)
 

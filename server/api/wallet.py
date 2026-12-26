@@ -20,6 +20,10 @@ from Firestore but can never write it: only this file does.
         Asks for the whole balance to be paid out. The balance goes to zero
         and the request waits in "withdrawals" until you pay it (admin.py).
 
+  POST /api/wallet   {"action": "play", "gameId": "..."}
+        Today's play code for a game. The app opens the game with it, and the
+        game sends it back with the player's progress (see play.py).
+
 Every call needs the header
     Authorization: Bearer <Firebase ID token of the signed-in user>
 
@@ -31,11 +35,16 @@ What this file keeps in Firestore:
                                     usedCodeAt, inviterId, welcomeBonusPaid
   users/{userId}/transactions/{id}  kind, title, subtitle, amount,
                                     balanceAfter, createdAt
-  users/{userId}/goals/{game__goal} gameId, goalId, started (written by the
-                                    app), value (written by progress
-                                    tracking), claimed, claimedAt, paid
+  users/{userId}/goals/{game__goal} gameId, goalId, started (also written by
+                                    the app), value, day and before (the last
+                                    day that counted, and the value before
+                                    it), claimed, claimedAt, paid
+  users/{userId}/games/{gameId}     gameId, day, code (the latest play code),
+                                    lastOpenedAt, installs (when the game was
+                                    installed, once for each reinstall)
   users/{userId}/friends/{friendId} name, joinedAt, qualifiedAt, reward
   referralCodes/{CODE}              userId
+  playCodes/{CODE}                  userId, gameId, day, createdAt, openedAt
   withdrawals/{id}                  userId, upiId, amount, status (pending |
                                     paid | rejected), createdAt
 It reads games/{gameId} and memberships/{userId}.
@@ -57,6 +66,7 @@ USERS = "users"
 GAMES = "games"
 CODES = "referralCodes"
 WITHDRAWALS = "withdrawals"
+PLAY_CODES = "playCodes"
 MEMBERSHIPS = mojpay.MEMBERSHIPS
 
 # The same numbers as the app (PlayerProgress and Referrals).
@@ -71,6 +81,11 @@ CODE_WINDOW = timedelta(days=7)     # a code can be added this long after sign-u
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 6
 CODE = re.compile(f"[{CODE_ALPHABET}]{{{CODE_LENGTH}}}")
+PLAY_CODE_LENGTH = 16               # long, so that nobody can guess one
+PLAY_CODE = re.compile(f"[{CODE_ALPHABET}]{{{PLAY_CODE_LENGTH}}}")
+MOST_PER_REPORT = 1_000_000         # no goal comes near this in one day
+REINSTALL_WINDOW = timedelta(days=30)
+REINSTALLS_TO_CHECK = 3             # this many in the window: look before paying
 CODE_IN_LINK = re.compile(r"[?&]ref=([A-Za-z0-9]+)")
 DOC_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 UPI_ID = re.compile(r"[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}")
@@ -93,6 +108,36 @@ def goal_doc_id(game_id: str, goal_id: str) -> str:
     return f"{game_id}__{goal_id}"
 
 
+def recent_reinstalls(installs, now: datetime) -> int:
+    """How often a game was installed again lately. The first install isn't one."""
+    return sum(1 for at in sorted(installs or [])[1:] if now - at < REINSTALL_WINDOW)
+
+
+def counted(goal: dict, saved: dict, amount: int, today) -> dict:
+    """
+    What to save for a goal when the game says the player did [amount] of it
+    with today's code. It only goes up during a day, and a goal that is
+    complete stays complete.
+    """
+    value = _whole(saved.get("value")) or 0
+    if value >= (_whole(goal.get("target")) or 1):
+        return {}
+    kind, last = goal.get("kind"), saved.get("day")
+    if last == today.isoformat():
+        before = _whole(saved.get("before")) or 0
+    elif kind == "playTime":
+        before = value = 0          # "play for 5 minutes today" starts again
+    elif kind == "streak" and last != (today - timedelta(days=1)).isoformat():
+        before = value = 0          # a day was missed
+    else:
+        before = value
+    if kind == "streak":
+        amount = min(amount, 1)     # a day counts once
+        if not amount:
+            return {}
+    return {"value": max(value, before + amount), "before": before, "day": today.isoformat()}
+
+
 def first_name(name) -> str:
     words = name.split() if isinstance(name, str) else []
     return words[0][:20] if words else "Player"
@@ -112,6 +157,8 @@ def _plain(value):
         return value.astimezone(timezone.utc).isoformat()
     if isinstance(value, dict):
         return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
     return value
 
 
@@ -308,6 +355,104 @@ class Wallet:
 
         return _plain(self._run(step))
 
+    # -- playing -----------------------------------------------------------
+    def play(self, user_id: str, game_id, now: datetime) -> dict:
+        """The code to open a game with. It is the same all day."""
+        if not (isinstance(game_id, str) and DOC_ID.fullmatch(game_id)):
+            raise Problem(400, "unknown_game", "gameId is missing.")
+        ref = self._user(user_id)
+        played_ref = ref.collection("games").document(game_id)
+        today = day_of(now).isoformat()
+        fresh = "".join(secrets.choice(CODE_ALPHABET) for _ in range(PLAY_CODE_LENGTH))
+
+        def step(tx):
+            self._profile(tx, ref)
+            game = self.db.collection(GAMES).document(game_id).get(transaction=tx).to_dict()
+            if game is None or game.get("active") is False:
+                raise Problem(404, "unknown_game", "No such game.")
+            old = played_ref.get(transaction=tx).to_dict() or {}
+            if old.get("code") and old.get("day") == today:
+                return {"code": old["code"], "day": today}
+            if old.get("code"):
+                tx.delete(self.db.collection(PLAY_CODES).document(old["code"]))
+            tx.set(self.db.collection(PLAY_CODES).document(fresh),
+                   {"userId": user_id, "gameId": game_id, "day": today, "createdAt": now})
+            tx.set(played_ref, {"gameId": game_id, "code": fresh, "day": today}, merge=True)
+            return {"code": fresh, "day": today}
+
+        return self._run(step)
+
+    def report(self, code, installed_at, amounts, now: datetime) -> dict:
+        """
+        A game says that it was opened with [code], when it was installed
+        (milliseconds since 1970), and how much of each goal was done with this
+        code. Only the goal that is open today counts. Returns that goal.
+        """
+        if not (isinstance(code, str) and PLAY_CODE.fullmatch(code)):
+            raise Problem(400, "bad_code", "code is missing or not a play code.")
+        installed_ms = _whole(installed_at)
+        if installed_ms is None or not 1_000_000_000_000 < installed_ms \
+                < (now.timestamp() + 86400) * 1000:
+            raise Problem(400, "bad_time", "installedAt must be milliseconds since 1970.")
+        installed = datetime.fromtimestamp(installed_ms // 1000, timezone.utc)
+        amounts = {} if amounts is None else amounts
+        if not isinstance(amounts, dict) or any(
+                _whole(n) is None or not 0 <= n <= MOST_PER_REPORT for n in amounts.values()):
+            raise Problem(400, "bad_goals", "goals must be whole numbers by goal ID.")
+        code_ref = self.db.collection(PLAY_CODES).document(code)
+        today = day_of(now)
+
+        def step(tx):
+            opened = code_ref.get(transaction=tx).to_dict()
+            if opened is None or opened.get("day") != today.isoformat():
+                raise Problem(410, "code_expired", "Open the game from Testora again.")
+            game_id = opened["gameId"]
+            ref = self._user(opened["userId"])
+            played_ref = ref.collection("games").document(game_id)
+            game = self.db.collection(GAMES).document(game_id).get(transaction=tx).to_dict()
+            if game is None or game.get("active") is False:
+                raise Problem(404, "unknown_game", "This game is no longer on offer.")
+            played = played_ref.get(transaction=tx).to_dict() or {}
+            saved = {s["goalId"]: s for s in self._where(
+                tx, ref.collection("goals"), "gameId", "==", game_id) if "goalId" in s}
+
+            # Everything is read; now write.
+            opened_at = _when(opened.get("openedAt"))
+            installs = played.get("installs") or []
+            if opened_at is None or installed not in installs:
+                tx.set(played_ref, {"lastOpenedAt": now,
+                                    "installs": sorted({*installs, installed})[-20:]}, merge=True)
+            if opened_at is None:
+                opened_at = now
+                tx.update(code_ref, {"openedAt": now})
+
+            # The goal that is open today: the first one not claimed, unless
+            # another one was already claimed today.
+            goals = [g for g in game.get("goals") or []
+                     if isinstance(g, dict) and g.get("kind") != "install"]
+            claims = [_when(s.get("claimedAt")) for s in saved.values() if s.get("claimed")]
+            goal = next((g for g in goals if not saved.get(g.get("id"), {}).get("claimed")), None)
+            if goal is None or any(at and day_of(at) == today for at in claims):
+                return {"goal": None}
+            done = saved.get(goal["id"], {})
+            if goal["id"] in amounts:
+                amount = _whole(amounts[goal["id"]])
+                if goal.get("kind") == "playTime" and (goal.get("unit") or "min") == "min":
+                    # Nobody plays longer than the time since the game was opened.
+                    amount = min(amount, int((now - opened_at).total_seconds() // 60) + 1)
+                change = counted(goal, done, amount, today)
+                if any(done.get(k) != v for k, v in change.items()):
+                    tx.set(ref.collection("goals").document(goal_doc_id(game_id, goal["id"])),
+                           {"gameId": game_id, "goalId": goal["id"], "started": True, **change},
+                           merge=True)
+                done = {**done, **change}
+            value, target = _whole(done.get("value")) or 0, _whole(goal.get("target")) or 1
+            return {"goal": {"id": goal["id"], "title": str(goal.get("title") or ""),
+                             "value": min(value, target), "target": target,
+                             "done": value >= target}}
+
+        return self._run(step)
+
     # -- invite codes ------------------------------------------------------
     def use_code(self, user_id: str, text, now: datetime) -> dict:
         code = parse_code(text)
@@ -423,6 +568,8 @@ def run(wallet: Wallet, user: dict, request: dict, now: datetime) -> dict:
         return wallet.use_code(uid, request.get("code"), now)
     if action == "withdraw":
         return wallet.withdraw(uid, request.get("upiId"), now)
+    if action == "play":
+        return wallet.play(uid, request.get("gameId"), now)
     raise Problem(400, "unknown_action", "action is missing or not known.")
 
 
@@ -438,6 +585,9 @@ class handler(mojpay.handler):
             raise Problem(401, "not_signed_in", "Send the Firebase ID token in the "
                                                 "Authorization header.")
         user = verify_user(header[7:].strip())
+        return 200, run(get_wallet(), user, self._body(), now_utc())
+
+    def _body(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
         if length > 4096:
             raise Problem(413, "too_large", "The request is too large.")
@@ -447,4 +597,4 @@ class handler(mojpay.handler):
             raise Problem(400, "bad_json", "The body must be JSON.")
         if not isinstance(request, dict):
             raise Problem(400, "bad_json", "The body must be a JSON object.")
-        return 200, run(get_wallet(), user, request, now_utc())
+        return request

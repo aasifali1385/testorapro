@@ -14,9 +14,11 @@ class FakeDatabase {
   final friends = StreamController<List<Map<String, dynamic>>>.broadcast();
   final started = <String>[];
 
-  /// What the phone has: the games on it, and the ones the app has noted.
-  final onPhone = <String>{};
-  final noted = <String>{};
+  final played = StreamController<List<Map<String, dynamic>>>.broadcast();
+
+  /// The games that were opened, each with its code.
+  final opened = <String>[];
+  bool canOpen = true;
   final followed = <String>[];
 
   Map<String, Map<String, dynamic>> games = {
@@ -56,9 +58,11 @@ class FakeDatabase {
     friends: (_) => friends.stream,
     markStarted: (userId, gameId, goalId) async =>
         started.add('$userId:$gameId/$goalId'),
-    installedGames: () => {...noted},
-    markInstalled: noted.add,
-    openGame: (game) async => onPhone.contains(game.storeUrl),
+    played: (_) => played.stream,
+    openGame: (game, code) async {
+      opened.add('${game.id} $code');
+      return canOpen;
+    },
   );
 }
 
@@ -101,6 +105,15 @@ class FakeApi implements WalletApi {
   @override
   Future<Map<String, dynamic>> withdraw(String upiId) =>
       _answer('withdraw $upiId');
+
+  /// The day the server gives codes for.
+  String day = '2026-12-20';
+
+  @override
+  Future<Map<String, dynamic>> play(String gameId) async {
+    await _answer('play $gameId');
+    return {'ok': true, 'code': 'CODE$day', 'day': day};
+  }
 }
 
 Map<String, dynamic> entry(String id, String kind, int amount, DateTime at) => {
@@ -140,10 +153,17 @@ void main() {
   GameOffer game() => repository.gameById('dragon')!;
   GameGoal goal(String id) => game().goals.firstWhere((g) => g.id == id);
 
+  /// The game told the server that it was opened.
+  Future<void> gameReports() async {
+    db.played.add([
+      {'id': 'dragon', 'gameId': 'dragon', 'lastOpenedAt': now},
+    ]);
+    await settle();
+  }
+
   /// The player installed the game and reached the first goal's target.
   Future<void> readyToClaim() async {
-    db.onPhone.add(game().storeUrl);
-    await repository.start(game(), game().installGoal);
+    await gameReports();
     db.goals.add([
       {'gameId': 'dragon', 'goalId': 'play', 'started': true, 'value': 5},
     ]);
@@ -178,35 +198,93 @@ void main() {
     expect(repository.progress.balance, 0);
   });
 
-  test('installing is found by opening the game, and kept on the phone', () async {
-    // Not on the phone: nothing changes, so the goals stay locked.
-    await repository.start(game(), game().installGoal);
+  test('the goals open once the game itself has reported in', () async {
+    expect(await repository.start(game(), game().installGoal), isTrue);
+    expect(db.opened, ['dragon CODE2026-12-20']);
+    // Sent to the game or its store page, which one isn't known: a game that
+    // only has a code isn't installed yet.
+    db.played.add([
+      {'id': 'dragon', 'gameId': 'dragon', 'code': 'CODE2026-12-20'},
+    ]);
+    await settle();
     expect(repository.progress.isInstalled(game()), isFalse);
     expect(
       repository.progress.statusOf(game(), goal('play'), now),
       GoalStatus.locked,
     );
 
-    db.onPhone.add(game().storeUrl);
-    await repository.start(game(), game().installGoal);
+    await gameReports();
     expect(repository.progress.isInstalled(game()), isTrue);
-    expect(db.noted, {'dragon'});
-    // Nothing about installing goes to the database or the server.
-    expect(db.started, isEmpty);
-    expect(api.calls, ['signin']);
+    expect(
+      repository.progress.statusOf(game(), goal('play'), now),
+      GoalStatus.available,
+    );
 
-    // Still installed after a restart, and for the next player on this phone.
-    final again = ServerTaskRepository(data: db.data, api: api);
-    await again.loadGames();
-    expect(again.progress.isInstalled(game()), isTrue);
-    again.followUser('u2');
-    expect(again.progress.isInstalled(game()), isTrue);
-    again.dispose();
+    // It belongs to the player, not to the phone.
+    repository.followUser('u2');
+    expect(repository.progress.isInstalled(game()), isFalse);
+  });
+
+  test('progress in a game means that it is installed', () async {
+    db.goals.add([
+      {'gameId': 'dragon', 'goalId': 'play', 'started': true, 'value': 1},
+    ]);
+    await settle();
+    expect(repository.progress.isInstalled(game()), isTrue);
+  });
+
+  test('one code a day opens a game, fetched before the tap', () async {
+    api.calls.clear();
+    await repository.prepare(game());
+    expect(api.calls, ['play dragon']);
+    await repository.start(game(), game().installGoal);
+    await repository.start(game(), game().installGoal);
+    expect(api.calls, ['play dragon'], reason: 'the code is kept');
+
+    // A code of another day is not used again.
+    repository.followUser('u2');
+    await settle();
+    api
+      ..calls.clear()
+      ..day = '2026-12-19';
+    await repository.prepare(game());
+    api.day = '2026-12-20';
+    await repository.start(game(), game().installGoal);
+    expect(api.calls.where((c) => c == 'play dragon'), hasLength(2));
+    expect(db.opened.last, 'dragon CODE2026-12-20');
+  });
+
+  test('a game can be installed when the server gives no code', () async {
+    api.failure = const WalletFailure('unknown_action');
+    expect(await repository.start(game(), game().installGoal), isTrue);
+    expect(db.opened, ['dragon null'], reason: 'opens the store page');
+
+    // Once it is installed, playing without a code would not count.
+    await gameReports();
+    await expectLater(
+      repository.start(game(), game().installGoal),
+      throwsA(isA<WalletFailure>()),
+    );
+    expect(db.opened, hasLength(1));
+  });
+
+  test('without a code or an app to open nothing is started', () async {
+    await gameReports();
+    api.failure = const WalletFailure(WalletFailure.network);
+    await expectLater(
+      repository.start(game(), goal('play')),
+      throwsA(isA<WalletFailure>()),
+    );
+    expect(db.opened, isEmpty);
+
+    api.failure = null;
+    db.canOpen = false;
+    expect(await repository.start(game(), goal('play')), isFalse);
+    expect(db.started, isEmpty);
   });
 
   test('starting a goal is saved and shown at once', () async {
-    db.onPhone.add(game().storeUrl);
-    await repository.start(game(), game().installGoal);
+    await gameReports();
 
     await repository.start(game(), goal('play'));
     expect(
@@ -217,7 +295,8 @@ void main() {
     await repository.checkProgress(game(), goal('play'));
     expect(repository.progress.progressOf(game(), goal('play')), 0);
     expect(await repository.claim(game(), goal('play')), isNull);
-    expect(api.calls, ['signin']);
+    expect(db.opened, ['dragon CODE2026-12-20']);
+    expect(api.calls, ['signin', 'play dragon']);
   });
 
   test('progress and the wallet follow the database', () async {

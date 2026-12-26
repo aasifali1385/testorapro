@@ -80,6 +80,18 @@ class GameView extends GetView<GameController> {
                                     : null,
                               ),
                       ),
+                      if (!controller.isInstalled) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          'game.after_install'.tr,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
                         child: Row(
@@ -123,7 +135,7 @@ class GameView extends GetView<GameController> {
                         ),
                       const SizedBox(height: 8),
                       Text(
-                        '${'game.fair_play'.tr}\n${'game.tracking_soon'.tr}',
+                        '${'game.fair_play'.tr}\n${'game.open_from_here'.tr}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.textSecondary,

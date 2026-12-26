@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/mixins/watches_progress.dart';
 import '../../core/utils/app_snackbar.dart';
@@ -12,7 +11,8 @@ import '../../data/models/referral.dart';
 import '../../routes/app_pages.dart';
 
 /// One game and its goals: Install → Start a goal → Check progress → Claim.
-/// "Install" opens the game if it is on the phone, else its store page.
+/// "Install" and "Start" open the game if it is on the phone, else its store
+/// page.
 class GameController extends GetxController with WatchesProgress {
   GameController(this.game);
 
@@ -27,6 +27,17 @@ class GameController extends GetxController with WatchesProgress {
 
   /// Set to show the reward popup.
   final Rxn<Reward> reward = Rxn<Reward>();
+
+  @override
+  void onInit() {
+    super.onInit();
+    repository
+        .prepare(game)
+        .catchError(
+          // Tried again when the game is opened.
+          (Object e) => debugPrint('Preparing ${game.id} failed: $e'),
+        );
+  }
 
   PlayerProgress get _p => progress.value;
 
@@ -62,18 +73,8 @@ class GameController extends GetxController with WatchesProgress {
 
   Future<void> start(GameGoal goal) => _run(goal, () async {
     final opened = await repository.start(game, goal);
-    if (goal.kind != GoalKind.install) return;
     syncProgress();
-    // The game itself has just opened (on the website: its store page).
-    if (opened) return;
-    // Not on this phone (or removed again): to the store. Tapping the button
-    // again after installing opens the game and unlocks the goals.
-    if (!await launchUrl(
-      Uri.parse(game.storeUrl),
-      mode: LaunchMode.externalApplication,
-    )) {
-      AppSnackbar.error('common.try_again'.tr);
-    }
+    if (!opened) AppSnackbar.error('common.try_again'.tr);
   });
 
   Future<void> checkProgress(GameGoal goal) => _run(goal, () async {

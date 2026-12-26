@@ -54,8 +54,7 @@ Future<void> _initServices() async {
       transactions: FirestoreData.transactions,
       friends: FirestoreData.friends,
       markStarted: FirestoreData.markStarted,
-      installedGames: () => settings.installedGames,
-      markInstalled: settings.markGameInstalled,
+      played: FirestoreData.played,
       openGame: GameLauncher.open,
     ),
     // The sign-in service starts after the repository, so it is looked up

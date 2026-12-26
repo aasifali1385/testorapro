@@ -11,6 +11,10 @@
         "headers": [{ "key": "Content-Type", "value": "application/json" }]
       },
       {
+        "source": "/game-icons/**",
+        "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+      },
+      {
         "source": "**/*.apk",
         "headers": [
           { "key": "Content-Type", "value": "application/vnd.android.package-archive" }

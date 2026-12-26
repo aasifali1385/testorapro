@@ -42,6 +42,11 @@ service cloud.firestore {
         allow read: if request.auth != null && request.auth.uid == userId;
         allow write: if false;
       }
+      // The games that were opened from the app.
+      match /games/{gameId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
 
       // Progress in one goal. The app may only say that the goal was started.
       // How far the player is ("value") and the claim are the server's.
@@ -63,7 +68,7 @@ service cloud.firestore {
       }
     }
 
-    // Invite codes, withdrawal requests, payment mails and the server's own
+    // Invite codes, play codes, withdrawal requests, payment mails and the server's own
     // state: server only.
     match /{document=**} {
       allow read, write: if false;

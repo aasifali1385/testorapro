@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/game_offer.dart';
 
-/// Rounded tile with the game's initials, standing in for its store icon.
-/// With [heroTag] it flies between screens.
+/// The game's icon: the picture at [GameOffer.iconUrl], or a tile with the
+/// game's initials when there is none or while it can't be loaded. With [heroTag] it flies between screens.
 class GameIcon extends StatelessWidget {
   const GameIcon({super.key, required this.game, this.size = 56, this.heroTag});
 
@@ -14,7 +14,7 @@ class GameIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Color(game.color);
-    final tile = Container(
+    final letters = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
@@ -24,7 +24,6 @@ class GameIcon extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(size * 0.26),
       ),
       child: Text(
         game.initials,
@@ -34,6 +33,26 @@ class GameIcon extends StatelessWidget {
           fontWeight: FontWeight.w800,
         ),
       ),
+    );
+    final url = game.iconUrl;
+    final tile = ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.26),
+      child: url == null
+          ? letters
+          : Image.network(
+              url,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              // A store icon is far bigger than the tile.
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+              frameBuilder: (_, picture, frame, _) =>
+                  frame == null ? letters : picture,
+              errorBuilder: (_, _, _) => letters,
+            ),
     );
     final tag = heroTag;
     return tag == null ? tile : Hero(tag: tag, child: tile);

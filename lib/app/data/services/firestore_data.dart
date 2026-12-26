@@ -59,6 +59,10 @@ abstract final class FirestoreData {
   static Stream<List<Map<String, dynamic>>> friends(String userId) =>
       _all(_user(userId).collection('friends'));
 
+  /// The games a user opened from the app (`users/{userId}/games`).
+  static Stream<List<Map<String, dynamic>>> played(String userId) =>
+      _all(_user(userId).collection('games'));
+
   /// Notes that the user started a goal. This is the
   /// only thing the app may write; see `firestore.rules`.
   static Future<void> markStarted(String userId, String gameId, String goalId) {

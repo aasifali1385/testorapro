@@ -21,9 +21,8 @@ class PlayerData {
     required this.goals,
     required this.transactions,
     required this.friends,
+    required this.played,
     required this.markStarted,
-    required this.installedGames,
-    required this.markInstalled,
     required this.openGame,
   });
 
@@ -40,14 +39,13 @@ class PlayerData {
   final Future<void> Function(String userId, String gameId, String goalId)
   markStarted;
 
-  /// The IDs of the games known to be installed on this phone. Kept on the
-  /// phone only: the server and the database don't know about installs.
-  final Set<String> Function() installedGames;
-  final void Function(String gameId) markInstalled;
+  /// The games the user was sent to, with `lastOpenedAt` once the game itself
+  /// has told the server that it was opened.
+  final Stream<List<Map<String, dynamic>>> Function(String userId) played;
 
-  /// Opens the game, and says whether it counts as installed from now on:
-  /// false when it isn't on the phone (see `GameLauncher.open`).
-  final Future<bool> Function(GameOffer game) openGame;
+  /// Opens the game with today's code, or its store page (see
+  /// `GameLauncher.open`). False when neither worked.
+  final Future<bool> Function(GameOffer game, String? code) openGame;
 }
 
 /// Games and progress are read from the database, and
@@ -58,8 +56,7 @@ class ServerTaskRepository implements TaskRepository {
     required this.data,
     required this.api,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now,
-       _installed = data.installedGames();
+  }) : _clock = clock ?? DateTime.now;
 
   final PlayerData data;
   final WalletApi api;
@@ -72,9 +69,6 @@ class ServerTaskRepository implements TaskRepository {
   final List<StreamSubscription<Object?>> _following = [];
 
   List<GameOffer> _games = const [];
-
-  /// Games that were opened from this phone, so they are installed.
-  final Set<String> _installed;
 
   /// The built-in plans, until the server's list arrives.
   List<Plan> _plans = defaultPlans;
@@ -89,6 +83,10 @@ class ServerTaskRepository implements TaskRepository {
   Map<String, Map<String, dynamic>> _goals = const {};
   Map<String, Map<String, dynamic>> _transactions = const {};
   List<Map<String, dynamic>> _friends = const [];
+  Set<String> _opened = const {};
+
+  /// Today's codes to open games with, by game ID.
+  final Map<String, ({String code, String day})> _playCodes = {};
 
   // What the server just answered, shown until the database sends the same.
   final Map<String, dynamic> _newProfile = {};
@@ -162,6 +160,8 @@ class ServerTaskRepository implements TaskRepository {
     _goals = const {};
     _transactions = const {};
     _friends = const [];
+    _opened = const {};
+    _playCodes.clear();
     _newProfile.clear();
     _newGoals.clear();
     _newTransactions.clear();
@@ -191,6 +191,14 @@ class ServerTaskRepository implements TaskRepository {
       }, onError: failed),
       data.friends(userId).listen((friends) {
         _friends = friends;
+        _rebuild();
+      }, onError: failed),
+      data.played(userId).listen((games) {
+        _opened = {
+          for (final g in games)
+            if (g['gameId'] is String && g['lastOpenedAt'] != null)
+              g['gameId'] as String,
+        };
         _rebuild();
       }, onError: failed),
     ]);
@@ -279,8 +287,9 @@ class ServerTaskRepository implements TaskRepository {
     for (final game in _games) {
       for (final goal in game.goals) {
         if (goal.kind == GoalKind.install) {
-          // Installing pays nothing, so it is done once the game was opened.
-          if (_installed.contains(game.id)) {
+          // Installing pays nothing, so it is done once the game was opened,
+          // or when there is progress in it already.
+          if (_opened.contains(game.id) || _hasProgress(game)) {
             goals[PlayerProgress.keyOf(game, goal)] = GoalProgress(
               started: true,
               value: goal.target,
@@ -330,6 +339,11 @@ class ServerTaskRepository implements TaskRepository {
     );
     _changes.add(_progress);
   }
+
+  bool _hasProgress(GameOffer game) => game.rewardGoals.any((goal) {
+    final saved = _goals[_key(game.id, goal.id)];
+    return saved?['claimed'] == true || (_whole(saved?['value']) ?? 0) > 0;
+  });
 
   static WalletTransaction? _transaction(String id, Map<String, dynamic> t) {
     final kind = TransactionKind.values.asNameMap()[t['kind']];
@@ -396,18 +410,50 @@ class ServerTaskRepository implements TaskRepository {
     }
   }
 
-  /// For the install step: opens the game, and if that worked remembers on
-  /// this phone that it is installed. When it didn't, nothing changes and the
-  /// caller sends the player to the store.
+  @override
+  Future<void> prepare(GameOffer game) async {
+    if (_userId != null) await _playCode(game);
+  }
+
+  /// Today's code to open [game] with. Null for a game without a Play Store
+  /// link, which can only be searched for.
+  Future<String?> _playCode(GameOffer game) async {
+    if (game.appId == null) return null;
+    final known = _playCodes[game.id];
+    if (known != null && known.day == _indianDay(_clock())) return known.code;
+    final userId = _userId;
+    final reply = await _ask(() => api.play(game.id));
+    final code = reply['code'], day = reply['day'];
+    if (code is! String || day is! String) {
+      throw const WalletFailure(WalletFailure.server);
+    }
+    if (userId == _userId) _playCodes[game.id] = (code: code, day: day);
+    return code;
+  }
+
+  /// The server's day, "2026-12-20": codes last until midnight in India.
+  static String _indianDay(DateTime now) => now
+      .toUtc()
+      .add(const Duration(hours: 5, minutes: 30))
+      .toIso8601String()
+      .substring(0, 10);
+
+  /// Whether the game is installed is not known here. The game tells the
+  /// server when it opens, and the database sends that here.
   @override
   Future<bool> start(GameOffer game, GameGoal goal) async {
-    if (goal.kind == GoalKind.install) {
-      if (!await data.openGame(game)) return false;
-      if (_installed.add(game.id)) data.markInstalled(game.id);
-      _rebuild();
-      return true;
+    final install = goal.kind == GoalKind.install;
+    if (!install) _ensureOpen(game, goal);
+    String? code;
+    try {
+      code = await _playCode(game);
+    } on WalletFailure catch (e) {
+      // The store needs no code, so a new player can still install the game.
+      if (!install || _progress.isInstalled(game)) rethrow;
+      debugPrint('No code for ${game.id}, opening the store: $e');
     }
-    _ensureOpen(game, goal);
+    if (!await data.openGame(game, code)) return false;
+    if (install) return true;
     final userId = _userId;
     if (userId == null) throw const WalletFailure(WalletFailure.notSignedIn);
     await data.markStarted(userId, game.id, goal.id).timeout(_timeout);
@@ -418,9 +464,8 @@ class ServerTaskRepository implements TaskRepository {
     return true;
   }
 
-  /// How far the player is comes from the server's progress tracking, and
-  /// the database sends it here as soon as it changes, so there is nothing
-  /// to ask for yet.
+  /// The game tells the server how far the player is, and the database sends
+  /// it here as soon as it changes, so there is nothing to ask for.
   @override
   Future<void> checkProgress(GameOffer game, GameGoal goal) async {
     _ensureOpen(game, goal);
