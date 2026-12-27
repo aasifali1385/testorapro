@@ -62,6 +62,7 @@ class GameView extends GetView<GameController> {
                             ? controller.install
                             : null,
                       ),
+                      const SizedBox(height: 16),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 400),
                         transitionBuilder: (child, animation) => SizeTransition(
